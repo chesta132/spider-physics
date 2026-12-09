@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'GitHub Release tag'
+        description: 'GitHub Release tag (e.g. v0.2.3)'
         required: true
         type: string
 
@@ -21,39 +21,55 @@ jobs:
     runs-on: ubuntu-latest
     environment: itch.io
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       - name: Determine release tag
         id: get_tag
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+            TAG="$INPUT_TAG"
           else
-            TAG=$(gh release view --json tagName -q .tagName)
+            TAG="$RUN_TAG"
           fi
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+          if [[ ! "$TAG" =~ ^v[0-9] ]]; then
+            echo "::error::'$TAG' is not a version tag (v*). Aborting deploy."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Deploying tag: $TAG"
 
       - name: Download release assets
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.get_tag.outputs.tag }}
         run: |
           mkdir -p dist/windows_extracted
-          gh release download "${{ steps.get_tag.outputs.tag }}" --dir dist
+          gh release download "$TAG" --dir dist \
+            --pattern 'SpiderPhysics-Windows.zip' \
+            --pattern 'SpiderPhysics-x86_64.AppImage'
           unzip -q dist/SpiderPhysics-Windows.zip -d dist/windows_extracted
+          chmod +x dist/SpiderPhysics-x86_64.AppImage
+          ls -la dist dist/windows_extracted
 
       - name: Install Butler & Push to itch.io
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_CREDENTIALS }}
+          TAG: ${{ steps.get_tag.outputs.tag }}
         run: |
           curl -s -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q butler.zip
           chmod +x butler
 
-          RAW_TAG="${{ steps.get_tag.outputs.tag }}"
-          VERSION="${RAW_TAG#v}"
+          VERSION="${TAG#v}"
 
-          ./butler push dist/windows_extracted chesta132/spider-physics:windows --userversion "$VERSION"
-          ./butler push dist/SpiderPhysics-x86_64.AppImage chesta132/spider-physics:linux --userversion "$VERSION"
+          ./butler push dist/windows_extracted chesta132/spider-physics:windows \
+            --userversion "$VERSION" --if-changed
+          ./butler push dist/SpiderPhysics-x86_64.AppImage chesta132/spider-physics:linux \
+            --userversion "$VERSION" --if-changed
