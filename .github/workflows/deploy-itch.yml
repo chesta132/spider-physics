@@ -1,0 +1,59 @@
+name: Deploy to itch.io
+
+on:
+  workflow_run:
+    workflows: ["Build and Release SpiderPhysics"]
+    types:
+      - completed
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'GitHub Release tag'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-itch:
+    runs-on: ubuntu-latest
+    environment: itch.io
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Determine release tag
+        id: get_tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG=$(gh release view --json tagName -q .tagName)
+          fi
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "Deploying tag: $TAG"
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist/windows_extracted
+          gh release download "${{ steps.get_tag.outputs.tag }}" --dir dist
+          unzip -q dist/SpiderPhysics-Windows.zip -d dist/windows_extracted
+
+      - name: Install Butler & Push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_CREDENTIALS }}
+        run: |
+          curl -s -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip
+          chmod +x butler
+
+          RAW_TAG="${{ steps.get_tag.outputs.tag }}"
+          VERSION="${RAW_TAG#v}"
+
+          ./butler push dist/windows_extracted chesta132/spider-physics:windows --userversion "$VERSION"
+          ./butler push dist/SpiderPhysics-x86_64.AppImage chesta132/spider-physics:linux --userversion "$VERSION"
