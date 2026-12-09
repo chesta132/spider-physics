@@ -11,6 +11,7 @@ permissions:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    environment: itch.io
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
