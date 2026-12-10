@@ -29,7 +29,8 @@ const ROOF_ABOVE := 0.35      # m above the head: ... and gone here and above, o
 const LIP_RISE := 0.6         # m of climb the body gets to clear a lip: sets the tilt angle
 const LIP_OUT := 0.6          # m further out from the body the ground must carry on to be floor
 const GRIP_STOP := 40.0       # m/s^2, surface grip that kills leftover speed when input stops
-const WRAP_STEP := 45.0       # deg, corner probe increments
+const WRAP_RAYS := 36         # rays in the corner fan, 10 deg apart: a corner is any angle, not 45
+const CORNER_ON := 0.45       # m along a face: carry on this far past the hit and it is a corner
 const CRAWL_STICK_TIME := 0.2  # s, a lost face is tolerated this long, so hit/miss flicker cannot flip it
 const PROBE_AT := [0.35, 0.9, 1.55]  # m above the feet: the attach probe's sample heights, so a
                                      # prop shorter than the body is still a face to climb
@@ -150,61 +151,92 @@ func on_lip(body: CharacterBody3D) -> bool:
 	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-## Walking past an outer corner: probe from a point already around the edge and adopt the face
-## found there, turn the climb's velocity into its plane, and keep going. True when a corner was
-## found. A ray from the body itself cannot see a perpendicular face past a convex corner, because
-## the line to it passes through the corner region outside the face's own span.
+## Walking past an outer corner: probe from a point past the edge and adopt whatever face is found
+## there, then turn the climb's velocity into its plane. A ray from the body itself cannot see a
+## perpendicular face past a convex corner, because the line to it passes through the corner region
+## outside the face's own span.
 func wrap(body: CharacterBody3D, cam_right: Vector3) -> bool:
 	var space := body.get_world_3d().direct_space_state
 	var base := body.global_position + Vector3.UP * 0.9
-	# Try the way we are travelling first.
-	var sides: Array[float] = [1.0, -1.0]
-	if wall_vel.dot(right) < 0.0:
-		sides = [-1.0, 1.0]
-	for side in sides:
-		var from := base + right * side * 0.6 - normal * (rest_gap + 0.25)
-		for ang in [0.0, 45.0, -45.0, 90.0, -90.0]:
-			var d := (-normal).rotated(Vector3.UP, deg_to_rad(ang))
-			var q := Layers.ray(from, from + d * REACH)
-			q.exclude = [body.get_rid()]
-			var hit := space.intersect_ray(q)
-			if hit.is_empty():
-				continue
-			var n: Vector3 = hit["normal"]
-			if absf(n.y) > 0.35 or n.dot(normal) > 0.7:
-				continue  # floor, ceiling, or the face we are leaving
-			normal = n.normalized()
-			_set_right(cam_right)
-			rest_gap = _radius(body)
-			wall_vel = wall_vel - normal * wall_vel.dot(normal)  # drop speed into the new wall
-			return true
-	return false
-
-
-## An inner (concave) corner: the body ran into a face perpendicular to the one it is on. Adopt
-## that face so the crawl turns the corner instead of pressing into it forever. The solver already
-## says what was hit, so no probe of our own. False when the step touched nothing new.
-## A perpendicular face met while the face being climbed is still in reach is not a corner: it is
-## a frame, a sill or a pipe sticking out of the wall. Those slide like a slope — the velocity into
-## them is dropped and the crawl carries on — because adopting their normal made a sideways approach
-## to a window flip the face every frame (the stutter) instead of riding past the frame.
-func turn_inner(body: CharacterBody3D, cam_right: Vector3) -> bool:
-	var on_face := contact_dist(body) != INF  # the face being climbed is still there
-	for i in body.get_slide_collision_count():
-		var n: Vector3 = body.get_slide_collision(i).get_normal()
-		if absf(n.y) > 0.35 or n.dot(normal) > 0.7:
-			continue  # floor, ceiling, or the face we are already on
-		if on_face:
-			var into := wall_vel.dot(n)
-			if into < 0.0:
-				wall_vel -= n * into  # slide along the protruding face, keep the frame we are on
+	# Stand the probe off in the direction of travel, which is the way the corner is: past it, and
+	# out from the face. Nothing here is axis-aligned or a multiple of 90 deg.
+	var travel := wall_vel - normal * wall_vel.dot(normal)
+	if travel.length() < 0.1:
+		travel = right
+	var from: Vector3 = base + travel.normalized() * 0.6 - normal * (rest_gap + 0.25)
+	# A fan, not a ladder: fixed 45 deg rays only ever see 0/45/90 deg faces and miss every corner
+	# in between, so sweep fine and keep the nearest face that is not one of ours.
+	var best := INF
+	var found := Vector3.ZERO
+	for i in WRAP_RAYS:
+		var d := (-normal).rotated(Vector3.UP, deg_to_rad(-180.0 + 360.0 / WRAP_RAYS * i))
+		var q := Layers.ray(from, from + d * REACH)
+		q.exclude = [body.get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
 			continue
-		normal = n.normalized()
-		_set_right(cam_right)
-		rest_gap = _radius(body)
-		wall_vel = wall_vel - normal * wall_vel.dot(normal)  # drop speed into the new wall
-		return true
-	return false
+		var n: Vector3 = hit["normal"]
+		if absf(n.y) > 0.35 or n.dot(normal) > 0.98:
+			continue  # floor, ceiling, or the face we are leaving
+		var dist: float = from.distance_to(hit["position"])
+		if dist < best:
+			best = dist
+			found = n
+	if found == Vector3.ZERO:
+		return false
+	normal = found.normalized()  # measured off the new face, whatever angle it meets at
+	_set_right(cam_right)
+	rest_gap = _radius(body)
+	wall_vel = wall_vel - normal * wall_vel.dot(normal)  # drop speed into the new wall
+	lost_t = 0.0
+	return true
+
+
+## An inner corner, or an obstacle: ray forward along the crawl and measure what is there. A face
+## that carries on past the hit is a corner at whatever angle — acute, right or obtuse — so the
+## crawl turns onto it and takes its measured normal. A face that ends within a body length is a
+## frame, a sill or a pipe sticking out: those slide like a slope (the velocity into them is
+## dropped) because adopting their normal made a sideways approach to a window flip the face every
+## frame. False when nothing new was met.
+func turn_inner(body: CharacterBody3D, cam_right: Vector3) -> bool:
+	if wall_vel.length() < 0.05:
+		return false
+	var travel := wall_vel.normalized()
+	var space := body.get_world_3d().direct_space_state
+	var from: Vector3 = body.global_position + Vector3.UP * 0.9
+	var q := Layers.ray(from, from + travel * (rest_gap + 0.6))
+	q.exclude = [body.get_rid()]
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var n: Vector3 = (hit["normal"] as Vector3).normalized()
+	if absf(n.y) > 0.35 or n.dot(normal) > 0.98:
+		return false  # floor, ceiling, or the face the crawl is already on
+	var p: Vector3 = hit["position"]
+	var along := travel - n * travel.dot(n)  # the way the crawl would carry on along that face
+	if along.length() < 0.05:
+		along = Vector3.UP.cross(n)  # heading straight into it: step along the face instead
+	along = along.normalized()
+	if not _face_here(space, body, p + along * CORNER_ON, n):
+		var into := wall_vel.dot(n)  # ends a step on: an obstacle, so slide along it
+		if into < 0.0:
+			wall_vel -= n * into
+		return false
+	normal = n
+	_set_right(cam_right)
+	rest_gap = _radius(body)
+	wall_vel = wall_vel - normal * wall_vel.dot(normal)  # drop speed into the new wall
+	lost_t = 0.0
+	return true
+
+
+## Is a face with this normal still there at this point? Asked from just outside it, so a frame's
+## short side face answers no while a corner's wall answers yes.
+func _face_here(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, p: Vector3, n: Vector3) -> bool:
+	var q := Layers.ray(p + n * 0.06, p - n * 0.12)
+	q.exclude = [body.get_rid()]
+	var hit := space.intersect_ray(q)
+	return not hit.is_empty() and (hit["normal"] as Vector3).dot(n) > 0.9
 
 
 ## One step on the wall. Sets body.velocity. Returns "crawl", "run" or "jump".

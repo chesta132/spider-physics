@@ -702,9 +702,12 @@ func _turn_visual(dt: float) -> void:
 	# Pivot and hug ramp with the same k as the rotation, so grabbing or leaving a face is one move.
 	wall_pivot = lerpf(wall_pivot, WALL_CRAWL_PIVOT if wall_node.phase == wall_node.Phase.CRAWL else 0.0, k)
 	wall_hug = lerpf(wall_hug, wall_node.rest_gap - WALL_HUG if on else 0.0, k)
-	var b := visual.basis.slerp(want, k)
 	var pivot := Vector3(0.0, wall_pivot, 0.0)
-	visual.transform = Transform3D(b, pivot - b * pivot - wall_node.normal * wall_hug)
+	# Turn and stick as one transform: interpolating the offset with the rotation keeps the body
+	# flush through a corner at any angle, instead of taking the new face's normal for its position
+	# while it is still turned to the old face (which reads as a tilt with a gap at the wall).
+	var want_t := Transform3D(want, pivot - want * pivot - wall_node.normal * wall_hug)
+	visual.transform = visual.transform.interpolate_with(want_t, k)
 
 
 ## Head-leads-travel pitch for the dive and dev-fly states: the model's up axis is aimed at the
