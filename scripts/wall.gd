@@ -32,11 +32,26 @@ const GRIP_STOP := 40.0       # m/s^2, surface grip that kills leftover speed wh
 const WRAP_RAYS := 36         # rays in the corner fan, 10 deg apart: a corner is any angle, not 45
 const CORNER_ON := 0.45       # m along a face: carry on this far past the hit and it is a corner
 const CRAWL_STICK_TIME := 0.2  # s, a lost face is tolerated this long, so hit/miss flicker cannot flip it
+const STICK_TURN := 8.0       # 1/s, rate the crawl's normal turns onto a measured or new plane
+const STICK_AGREE := 0.05     # s, the probes must agree this long before the plane is believed
 const PROBE_AT := [0.35, 0.9, 1.55]  # m above the feet: the attach probe's sample heights, so a
                                      # prop shorter than the body is still a face to climb
 
+# Wall stick, tunable on the Wall node: the crawl holds itself the measured distance from whatever
+# it is on, every frame, so a tilted face or a corner at any angle needs no special case.
+@export_group("Wall stick")
+@export var stick_gap := 0.06    # m, gap kept off the face; also the dead band, so it never fights the press
+@export var stick_gain := 8.0    # 1/s, distance error turned into a closing speed
+@export var stick_max := 2.5     # m/s, cap on that speed, in or out
+@export var protrude_max := 0.3  # m, deepest step-out the stick follows; deeper is a corner, not a gap
+@export var probe_spread := 0.35 # m, offset of the four probes around the body's centre
+@export var probe_thick := 0.07  # m, radius of the centre probe's sphere: a frame gap cannot swallow it
+
 var phase := Phase.NONE
 var normal := Vector3.ZERO    # unit wall normal, points out of the wall
+var want_normal := Vector3.ZERO  # unit, the plane the crawl is turning onto (measured or a new face)
+var stick_v := 0.0            # m/s along -normal: the stick's correction, added to the press
+var hit_t := 0.0              # s, the probe set has agreed this long (plane hysteresis)
 var right := Vector3.ZERO     # unit, horizontal along the wall, screen-right when facing it
 var wall_vel := Vector3.ZERO  # velocity in the wall plane (no normal component)
 var f_wall := Vector3.ZERO    # N, wall normal force (for the FBD)
@@ -81,6 +96,7 @@ func probe(body: CharacterBody3D, cam_right: Vector3) -> bool:
 			if absf(n.y) > 0.35:
 				continue  # floor or ceiling, not a wall
 			normal = n.normalized()
+			want_normal = normal
 			_set_right(cam_right)
 			return true
 	return false
@@ -91,6 +107,9 @@ func attach(body: CharacterBody3D, cam_right: Vector3, sprint: bool) -> void:
 	_set_right(cam_right)
 	rest_gap = _radius(body)
 	lost_t = 0.0
+	hit_t = 0.0
+	stick_v = 0.0
+	want_normal = normal
 	wall_vel = body.velocity - normal * body.velocity.dot(normal)
 	phase = Phase.RUN if sprint or wall_vel.length() > RUN_MIN else Phase.CRAWL
 
@@ -101,6 +120,9 @@ func detach() -> void:
 	f_wall = Vector3.ZERO
 	f_grip = Vector3.ZERO
 	lost_t = 0.0
+	hit_t = 0.0
+	stick_v = 0.0
+	want_normal = Vector3.ZERO
 
 
 ## Capsule radius of the body's first CollisionShape3D: the axis-to-face gap when touching.
@@ -111,33 +133,98 @@ func _radius(body: CharacterBody3D) -> float:
 	return 0.45
 
 
-## Distance from the body axis to the face along -normal, INF when the face is gone.
-func contact_dist(body: CharacterBody3D) -> float:
-	var space := body.get_world_3d().direct_space_state
-	var best := INF
-	for h in PROBE_AT:  # same sample heights as the probe: a short prop is a face only up to its top
-		var from: Vector3 = body.global_position + Vector3.UP * h
-		var q := Layers.ray(from, from - normal * (REACH + 0.5))
-		q.exclude = [body.get_rid()]
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
-			continue
-		if (hit["normal"] as Vector3).dot(normal) < 0.7:
-			continue  # a different face, not the one we are on
-		best = minf(best, from.distance_to(hit["position"]))
-	return best
+## Swept sphere: how far along `motion` the body's centre can go before a surface stops it, INF
+## when nothing is in the way. A sphere rather than a ray, so a thin gap does not let the probe
+## through to whatever is behind it.
+func _sweep(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, from: Vector3, motion: Vector3, thick: float) -> float:
+	var p := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = thick
+	p.shape = s
+	p.transform = Transform3D(Basis(), from)
+	p.motion = motion
+	p.collision_mask = Layers.WORLD_MASK
+	p.exclude = [body.get_rid()]
+	var r := space.cast_motion(p)
+	if r.size() < 2 or r[0] >= 1.0:
+		return INF
+	return motion.length() * r[0]
 
 
-## Still touching the face? The press in step() holds the gap, so this only decides whether the
-## face is still there: a false here means the body walked off it. A lost ray is tolerated for
-## CRAWL_STICK_TIME so a frame's edge cannot flip the crawl between attached and wrapped every
-## frame — the normal (and with it the crawl frame) is held across that flicker.
+## Wall stick, every frame while crawling: ask the geometry where the face is around the body and
+## correct the gap off what was measured. One thick sweep at the body's centre plus four rays offset
+## around it give an average distance and an average normal, so a tilted face, a trim, a window
+## frame or a corner at any angle all come out of the same numbers — no angle is assumed anywhere.
+## The correction is a velocity (`stick_v`, read by step()) and the normal is blended, never
+## snapped. A face lost in front of the centre probe is tolerated for CRAWL_STICK_TIME so hit/miss
+## flicker cannot flip the state, and the last normal is held across that flicker.
 func stick(body: CharacterBody3D, dt: float) -> bool:
-	if contact_dist(body) != INF:
-		lost_t = 0.0
-		return true
-	lost_t += dt
-	return lost_t < CRAWL_STICK_TIME
+	var space := body.get_world_3d().direct_space_state
+	var base: Vector3 = body.global_position + Vector3.UP * 0.9
+	var reach := rest_gap + REACH
+	# Centre: a sphere, so a gap between two trims cannot swallow the probe and read a face that is
+	# not in front of the body. The ray beside it is what supplies that sample's normal.
+	var d := _sweep(space, body, base, -normal * reach, probe_thick)
+	if d < INF:
+		d += probe_thick  # the sweep stops where the sphere touches, so add the radius back to get the face
+	var q := Layers.ray(base, base - normal * reach)
+	q.exclude = [body.get_rid()]
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty():
+		d = minf(d, base.distance_to(hit["position"]))
+	var clear := d < INF  # the face right in front of the body is still there
+	var sum_d := d
+	var sum_n := Vector3.ZERO
+	var hits := 1 if clear else 0
+	var ref := normal  # only samples on the same plane as the centre belong in the average
+	if clear and not hit.is_empty() and absf((hit["normal"] as Vector3).y) < 0.35:
+		ref = (hit["normal"] as Vector3).normalized()
+		sum_n = ref
+	# Four samples around the axis: one ray each would be a thin slice of the face, but on their own
+	# they would also take a frame's side face for the plane, so they only join an agreeing average.
+	for off in [right * probe_spread, -right * probe_spread, Vector3.UP * probe_spread, Vector3.DOWN * probe_spread]:
+		var from: Vector3 = base + off
+		var s := Layers.ray(from, from - normal * reach)
+		s.exclude = [body.get_rid()]
+		var h := space.intersect_ray(s)
+		if h.is_empty():
+			continue
+		var n: Vector3 = (h["normal"] as Vector3).normalized()
+		if absf(n.y) > 0.35 or n.dot(ref) < 0.5:
+			continue  # floor, ceiling, or a different face than the one in front
+		hits += 1
+		sum_d += from.distance_to(h["position"])
+		sum_n += n
+	# A set that keeps agreeing is a plane; one that comes and goes is a corner being crossed, so
+	# wait for a few frames before believing it, then turn the crawl's normal onto it at a rate.
+	if hits >= 3:
+		hit_t += dt
+	else:
+		hit_t = 0.0
+	# The probes may only move the plane once the crawl is sitting on one: while a corner turn is
+	# still under way the samples are mostly of the face being left, not of the one being taken.
+	# And only onto the plane they are already on: a frame's side face, or the wall beside a
+	# corner, is the corner logic's business — following it here is what made a window flicker.
+	if hit_t >= STICK_AGREE and sum_n.length() > 0.001 and (want_normal == Vector3.ZERO or normal.dot(want_normal) > 0.999):
+		var avg := sum_n.normalized()
+		if avg.dot(normal) > 0.6:
+			want_normal = avg
+	if want_normal != Vector3.ZERO:
+		normal = normal.slerp(want_normal, 1.0 - exp(-STICK_TURN * dt)).normalized()
+	if not clear:
+		stick_v = 0.0
+		lost_t += dt
+		return lost_t < CRAWL_STICK_TIME
+	lost_t = 0.0
+	# Proportional gap correction: positive pushes in while there is a gap, negative backs off a
+	# step-out — a window frame, a trim — so the body rides over it instead of jamming into it. A
+	# depth change deeper than a frame is not followed: that is a corner or an obstacle, and the
+	# corner and ledge logic own those.
+	var err: float = sum_d / hits - rest_gap - stick_gap
+	if absf(err) <= stick_gap or err < -protrude_max:
+		err = 0.0
+	stick_v = clampf(err * stick_gain, -stick_max, stick_max)
+	return true
 
 
 ## Grounded on a lip rather than on the floor: the ground under the feet stops a step out from the
@@ -184,10 +271,11 @@ func wrap(body: CharacterBody3D, cam_right: Vector3) -> bool:
 			found = n
 	if found == Vector3.ZERO:
 		return false
-	normal = found.normalized()  # measured off the new face, whatever angle it meets at
+	var face := found.normalized()  # measured off the new face, whatever angle it meets at
+	want_normal = face  # the stick swings the crawl round onto it; nothing snaps
 	_set_right(cam_right)
 	rest_gap = _radius(body)
-	wall_vel = wall_vel - normal * wall_vel.dot(normal)  # drop speed into the new wall
+	wall_vel = wall_vel - face * wall_vel.dot(face)  # drop speed into the new wall
 	lost_t = 0.0
 	return true
 
@@ -222,10 +310,10 @@ func turn_inner(body: CharacterBody3D, cam_right: Vector3) -> bool:
 		if into < 0.0:
 			wall_vel -= n * into
 		return false
-	normal = n
+	want_normal = n  # the stick blends the crawl onto it, so a 45 deg corner swings round like a 90
 	_set_right(cam_right)
 	rest_gap = _radius(body)
-	wall_vel = wall_vel - normal * wall_vel.dot(normal)  # drop speed into the new wall
+	wall_vel = wall_vel - n * wall_vel.dot(n)  # drop speed into the new wall
 	lost_t = 0.0
 	return true
 
@@ -262,7 +350,11 @@ func step(dt: float, body: CharacterBody3D, inp: Vector2, mass: float, jump: boo
 	elif not moving:
 		# Surface grip, only with no input: leftover drift dies fast so the body holds still.
 		wall_vel = wall_vel.move_toward(Vector3.ZERO, GRIP_STOP * dt)
-	body.velocity = wall_vel + (-normal) * PRESS  # press in so move_and_slide keeps contact
+	# Press in, plus the stick's correction from the last measurement: it pushes in while there is
+	# a gap and backs off over a step-out, both as a velocity, so move_and_slide stays in charge.
+	# One shot: a correction is only good for the step that follows the measurement it came from.
+	body.velocity = wall_vel + (-normal) * (PRESS + stick_v)
+	stick_v = 0.0
 	# A lip over the head — a window frame, a cornice, a step-out — is a slope the body has to go
 	# round: tilt the climb out past its edge so it can rise, and let collision do the rest. A
 	# plain roof edge needs none of this: the capsule's own bottom rides over the corner.
