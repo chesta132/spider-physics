@@ -284,11 +284,11 @@ func _initialize() -> void:
 	var prev: Vector3 = p.global_position
 	for i in 400:
 		await physics_frame
-		if p.climbing:
+		if wall.active():
 			climb_frames += 1
 			max_step = maxf(max_step, p.global_position.distance_to(prev))
 		prev = p.global_position
-		if not p.climbing and p.grounded and not wall.active():
+		if p.grounded and not wall.active():
 			break
 	Input.action_release("move_forward")
 	check("climb-over spans several frames (%d)" % climb_frames, climb_frames >= 8)
