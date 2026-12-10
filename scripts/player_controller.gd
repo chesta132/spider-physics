@@ -3,6 +3,9 @@ extends CharacterBody3D
 ## Step 1: idle, walk, run, jump, fall, dev fly. Step 2: charged super jump, dive and fast dive,
 ## and a Landing state after heavy drops. Each step sums explicit forces, integrates velocity, then
 ## move_and_slide resolves contacts. Godot's solver owns the touchdown; this script only reads it.
+## Kerbs: the city's sidewalks are 0.20 m high. At the capsule's bottom sphere that edge reads as a
+## ~60 deg contact normal, so floor_max_angle in player.tscn is 65 deg — inside the floor angle it
+## is a slope the solver walks up, outside it a wall that cancels all motion. No step-up code.
 ## Child "Visual" is cosmetic only; its "Body" mesh is recolored per state.
 const Sound := preload("res://scripts/sound.gd")
 
