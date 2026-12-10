@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfdhed6jiv5se"
-path.s3tc="res://.godot/imported/billboard_baseColor.jpeg-b98b7c7a027f96acfba76904dd4e9b71.s3tc.ctex"
+uid="uid://cl4b2wg380mcu"
+path.s3tc="res://.godot/imported/billboard_baseColor.jpg-a4db6cacc737f002c20736c344750899.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/city_pack/textures/billboard_baseColor.jpeg"
-dest_files=["res://.godot/imported/billboard_baseColor.jpeg-b98b7c7a027f96acfba76904dd4e9b71.s3tc.ctex"]
+source_file="res://assets/city_pack/textures/billboard_baseColor.jpg"
+dest_files=["res://.godot/imported/billboard_baseColor.jpg-a4db6cacc737f002c20736c344750899.s3tc.ctex"]
 
 [params]
 

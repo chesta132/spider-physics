@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://skt8o7tr7m0u"
-path.s3tc="res://.godot/imported/palette_baseColor.jpeg-fcd4e859524b7b4b0b6943cf91414084.s3tc.ctex"
+uid="uid://cawsf12kn1kr3"
+path.s3tc="res://.godot/imported/palette_baseColor.jpg-6b79ccdd23e548be6662924b56545e7e.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/city_pack/textures/palette_baseColor.jpeg"
-dest_files=["res://.godot/imported/palette_baseColor.jpeg-fcd4e859524b7b4b0b6943cf91414084.s3tc.ctex"]
+source_file="res://assets/city_pack/textures/palette_baseColor.jpg"
+dest_files=["res://.godot/imported/palette_baseColor.jpg-6b79ccdd23e548be6662924b56545e7e.s3tc.ctex"]
 
 [params]
 
