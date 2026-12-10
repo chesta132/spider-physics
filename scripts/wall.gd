@@ -6,10 +6,10 @@ const Layers := preload("res://scripts/layers.gd")  # collision layer bits
 ## A/D always read as screen left/right while facing the face. Shift = wall run.
 ## Stay: every step the body is re-checked against the face and the press keeps it there, so it
 ## cannot drift off. Walking past an outer corner wraps onto the adjacent face instead of dropping.
-## A lip (window frame, cornice, the roof edge) is a slope, not a special move: the climb's
-## direction is tilted along it and ordinary collision carries the body over, exactly like walking
-## up a kerb. Nothing here ever writes the body's position.
-## Exits: Space = wall jump, the floor = step down.
+## A lip (window frame, cornice) is a slope, not a special move: the climb's direction is tilted
+## along it and ordinary collision carries the body over, exactly like walking up a kerb. Nothing
+## here ever writes the body's position.
+## Exits: Space = wall jump, the roof edge = a climb over onto it, the floor = step down.
 
 enum Phase { NONE, CRAWL, RUN }
 
@@ -24,6 +24,8 @@ const PRESS := 0.8            # m/s, push into the wall so contact is kept
 const JUMP_PUSH := 8.0        # m/s, wall jump away from the normal
 const JUMP_UP := 8.0          # m/s, wall jump upward
 const EDGE_PROBE := 3.0       # m, how far down to look for a roof at the top edge
+const ROOF_CHEST := 0.9       # m above the feet: the face must still be there this low ...
+const ROOF_ABOVE := 0.35      # m above the head: ... and gone here and above, or it is a frame
 const LIP_RISE := 0.6         # m of climb the body gets to clear a lip: sets the tilt angle
 const GRIP_STOP := 40.0       # m/s^2, surface grip that kills leftover speed when input stops
 const WRAP_STEP := 45.0       # deg, corner probe increments
@@ -214,10 +216,11 @@ func step(dt: float, body: CharacterBody3D, inp: Vector2, mass: float, jump: boo
 	return "run" if phase == Phase.RUN else "crawl"
 
 
-## Does the face end above the head? Sets `ended`, and for a lip that sticks out `over` plus `out`
-## (how far it reaches past the face) so step() can tilt the climb over it. Nothing to report here
-## is the normal case: the wall simply runs on.
-func top_edge(body: CharacterBody3D) -> void:
+## Roof point above the head when the face really ends there, else Vector3.INF. Trigger: a wall at
+## chest height, nothing at head height or just above it, and a walkable top found down-forward.
+## Also sets `ended`, and for a lip that sticks out `over` plus `out` so step() can tilt the climb
+## over it. A window frame or an upper storey keeps the face above the head, so they never qualify.
+func top_edge(body: CharacterBody3D) -> Vector3:
 	ended = false
 	over = false
 	out = 0.0
@@ -233,26 +236,44 @@ func top_edge(body: CharacterBody3D) -> void:
 		ended = true
 		over = true  # a window frame or a step-out, not the roof edge
 		out = _ledge_out(space, body, head)
-		return
-	var q := Layers.ray(head, head - normal * 1.2)
-	q.exclude = [body.get_rid()]
-	if not space.intersect_ray(q).is_empty():
-		return  # wall continues above the head: nothing to climb over yet
+		return Vector3.INF
+	# The roof-edge trigger, in this order: the face is still there at chest height, and it is gone
+	# at the head and just above it. A face above the head is a window frame or another storey.
+	if not _face_at(space, body, ROOF_CHEST):
+		return Vector3.INF  # no wall in front: nothing to climb onto
+	if _face_at(space, body, 1.8) or _face_at(space, body, 1.8 + ROOF_ABOVE):
+		return Vector3.INF  # wall continues above the head: nothing to climb over yet
 	var from := head + Vector3.UP * 0.5 - normal * 0.9
 	var d := Layers.ray(from, from + Vector3.DOWN * EDGE_PROBE)
 	d.exclude = [body.get_rid()]
 	var hit := space.intersect_ray(d)
 	# A roof that ends the face is one at or above the feet. Below that the sweep found the floor.
 	if hit.is_empty() or (hit["normal"] as Vector3).y < 0.6 or (hit["position"] as Vector3).y < body.global_position.y - 0.2:
-		return  # no roof up there after all: climb on
+		return Vector3.INF  # no roof up there after all: climb on
 	# And it has to be a roof: sky above it. Inside a hollow shell the sweep reaches its floors,
 	# each with the storey above, and taking one of those for the top would stop a good climb.
 	var top: Vector3 = hit["position"]
 	var sky := Layers.ray(top + Vector3.UP * 0.1, top + Vector3.UP * 4.0)
 	sky.exclude = [body.get_rid()]
 	if not space.intersect_ray(sky).is_empty():
-		return
+		return Vector3.INF
 	ended = true
+	return top
+
+
+## Where to stand once over the top: on the roof, a little in from the edge.
+func roof_stand(roof: Vector3) -> Vector3:
+	# normal points out from the building; stand on the safe/outside side, not inside it.
+	return roof + Vector3.UP * 0.05 + normal * 0.35
+
+
+## Is a vertical face in reach at this height above the feet? Floors, ceilings and sills are not.
+func _face_at(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, h: float) -> bool:
+	var from: Vector3 = body.global_position + Vector3.UP * h
+	var q := Layers.ray(from, from - normal * 1.2)
+	q.exclude = [body.get_rid()]
+	var hit := space.intersect_ray(q)
+	return not hit.is_empty() and absf((hit["normal"] as Vector3).y) < 0.35
 
 
 ## How far the lip above the head reaches out from the face, searched outward. A ledge reaches from

@@ -46,6 +46,7 @@ const SWING_JUMP_UP := 6.0   # m/s, upward kick of a jump taken out of a swing
 const SWING_JUMP_FWD := 3.0  # m/s, forward kick of a swing jump
 const WALL_JUMP_TIME := 0.5   # s, how long a wall jump keeps the WALL JUMP state
 const WALL_EDGE_TIME := 0.3   # s, edge transition window (climb over / step down)
+const WALL_CLIMB_TIME := 0.3  # s, smooth climb from the wall face onto the roof
 const WALL_REATTACH_CD := 0.12  # s, no re-grabbing the wall just jumped off
 const WALL_TURN_RATE := 14.0  # 1/s, visual turn while on a wall (smooth around corners)
 const WALL_ATTACH_SPEED := 3.0  # m/s, grounded attach needs at least this much horizontal speed
@@ -111,6 +112,10 @@ var wall_cd := 0.0           # s, re-attach grace after a wall jump
 var wall_cd_normal := Vector3.ZERO  # normal of the face that was jumped off
 var edge_up_t := 0.0         # s, WALL EDGE UP window after climbing onto a roof
 var edge_down_t := 0.0       # s, WALL EDGE DOWN window after stepping off a wall
+var climbing := false        # mid climb-over: a timed interpolation, no physics
+var climb_from := Vector3.ZERO
+var climb_to := Vector3.ZERO
+var climb_t := 0.0
 var diving := false
 var fast := false
 var air_peak := 0.0          # m, highest point since leaving the ground
@@ -197,7 +202,9 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed("zip") and not fly and zip_node.phase == zip_node.Phase.IDLE:
 		if _zip_start():
 			watching = false  # a real zip started, so leave the perch
-	if watching:
+	if climbing:
+		_climb_tick(dt)
+	elif watching:
 		_watching(dt)
 	elif zip_node.phase != zip_node.Phase.IDLE:
 		_zip_tick(dt)
@@ -411,16 +418,57 @@ func _wall_tick(dt: float) -> void:
 		if wall_node.wrap(self, cr):
 			last_event = "Wall corner wrap"  # adopted the next face: the press takes it from here
 			return
-		wall_node.detach()  # nothing within reach: fall away cleanly
+		# No face in front any more: leave the crawl so the AIR state's gravity owns the body, and
+		# keep off this face for a moment so it cannot re-grab and hover in front of the edge.
+		wall_node.detach()
+		wall_cd = WALL_REATTACH_CD
+		wall_cd_normal = wall_node.normal
 		last_event = "Wall detach"
 		if not grounded:
 			landing = false
 		return
-	# Flag a lip (window frame, cornice, roof edge) for the next step to tilt the climb over. It
-	# only sets a direction: nothing is repositioned, the body gets there through collision.
-	wall_node.top_edge(self)
+	# A roof edge, and only a roof edge: wall.top_edge() tests chest/wall, head/sky and the top.
+	# Window frames and cornices keep the face above the head, so they never get here.
+	var roof: Vector3 = wall_node.top_edge(self)
+	if roof != Vector3.INF:
+		_start_climb(wall_node.roof_stand(roof))
 	if not grounded:
 		landing = false
+
+
+## Timed climb from the face onto the roof. Kinematic: no physics while it runs, so the future
+## climb-over animation can drive the same window.
+func _start_climb(to: Vector3) -> void:
+	climbing = true
+	climb_t = 0.0
+	climb_from = global_position
+	climb_to = to
+	velocity = Vector3.ZERO
+	wall_node.detach()
+	f_wall = Vector3.ZERO
+	f_grip = Vector3.ZERO
+	last_event = "Wall edge up"
+
+
+func _climb_tick(dt: float) -> void:
+	climb_t += dt
+	var t := clampf(climb_t / WALL_CLIMB_TIME, 0.0, 1.0)
+	global_position = climb_from.lerp(climb_to, smoothstep(0.0, 1.0, t)) + Vector3.UP * sin(t * PI) * 0.12
+	velocity = Vector3.ZERO
+	f_g = Vector3(0, -MASS * G, 0)
+	f_d = Vector3.ZERO
+	f_n = Vector3.ZERO
+	f_app = Vector3.ZERO
+	f_wall = Vector3.ZERO
+	f_grip = Vector3.ZERO
+	net = f_g
+	accel = Vector3.ZERO
+	grounded = false
+	if t >= 1.0:
+		climbing = false
+		global_position = climb_to
+		grounded = true
+		edge_up_t = WALL_EDGE_TIME
 
 
 ## Ctrl: perch if a corner hint is in view, else a web pull at a real face, else nothing at all.
@@ -561,7 +609,7 @@ func _landing_sfx(impact: float) -> void:
 func _update_wind(dt: float) -> void:
 	if _wind == null:
 		return
-	var airborne: Variant = not grounded and not fly and not watching and not wall_node.active()
+	var airborne: Variant = not grounded and not fly and not watching and not climbing and not wall_node.active()
 	var target := 0.0
 	if airborne:
 		target = clampf(inverse_lerp(WIND_MIN_SPEED, WIND_MAX_SPEED, velocity.length()), 0.0, 1.0)
@@ -583,7 +631,7 @@ func _refine_state(s: State) -> State:
 		return State.WATCHING
 	if zip_node.phase != zip_node.Phase.IDLE:
 		return State.ZIP
-	if edge_up_t > 0.0:
+	if climbing or edge_up_t > 0.0:
 		return State.WALL_EDGE_UP
 	if edge_down_t > 0.0:
 		return State.WALL_EDGE_DOWN
