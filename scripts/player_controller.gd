@@ -360,7 +360,7 @@ func _try_wall_attach() -> void:
 		return  # just jumped off this face: let the launch clear it first
 	if wish.dot(-wall_node.normal) < 0.3:
 		return  # not heading into the wall
-	if not grounded or Vector3(velocity.x, 0, velocity.z).length() > WALL_ATTACH_SPEED:
+	if not grounded or wall_node.on_lip(self) or Vector3(velocity.x, 0, velocity.z).length() > WALL_ATTACH_SPEED:
 		wall_node.attach(self, _cam_right(), sprint)
 		last_event = "Wall attach"
 
@@ -396,6 +396,13 @@ func _wall_tick(dt: float) -> void:
 			landing = false
 		return
 	if grounded:
+		# A sill or frame top under the feet is not the floor: the ground ends a step out from the
+		# body. Stay in the crawl there, so S keeps meaning "down the wall" instead of handing the
+		# body to walking, which walked it backwards off the ledge and dropped it.
+		if wall_node.on_lip(self):
+			last_event = "Wall crawl over ledge"
+			landing = false
+			return
 		var over: bool = wall_node.ended or wall_node.over  # came up over a lip
 		wall_node.detach()  # ran down to the floor, or up and over a lip
 		if over:
@@ -408,7 +415,7 @@ func _wall_tick(dt: float) -> void:
 	# Stay on the face: re-check contact, or wrap around an outer corner. Riding over a lip the
 	# body loses the face for a moment — it is already past the edge, so let the tilt it just got
 	# carry it out and gravity put it down on the top.
-	if not wall_node.stick(self):
+	if not wall_node.stick(self, dt):
 		if wall_node.ended or wall_node.over:
 			wall_node.detach()
 			edge_up_t = WALL_EDGE_TIME

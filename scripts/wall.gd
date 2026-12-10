@@ -27,8 +27,10 @@ const EDGE_PROBE := 3.0       # m, how far down to look for a roof at the top ed
 const ROOF_CHEST := 0.9       # m above the feet: the face must still be there this low ...
 const ROOF_ABOVE := 0.35      # m above the head: ... and gone here and above, or it is a frame
 const LIP_RISE := 0.6         # m of climb the body gets to clear a lip: sets the tilt angle
+const LIP_OUT := 0.6          # m further out from the body the ground must carry on to be floor
 const GRIP_STOP := 40.0       # m/s^2, surface grip that kills leftover speed when input stops
 const WRAP_STEP := 45.0       # deg, corner probe increments
+const CRAWL_STICK_TIME := 0.2  # s, a lost face is tolerated this long, so hit/miss flicker cannot flip it
 const PROBE_AT := [0.35, 0.9, 1.55]  # m above the feet: the attach probe's sample heights, so a
                                      # prop shorter than the body is still a face to climb
 
@@ -42,6 +44,7 @@ var rest_gap := 0.5           # m, body axis to face when touching (capsule radi
 var ended := false            # last top_edge() found the face ending above the head
 var over := false             # ... on a lip sticking out, not on the roof edge
 var out := 0.0                # m, how far that lip sticks out from the face (0 at the roof edge)
+var lost_t := 0.0             # s, the face has been out of reach for this long (stick hysteresis)
 
 
 func active() -> bool:
@@ -86,6 +89,7 @@ func probe(body: CharacterBody3D, cam_right: Vector3) -> bool:
 func attach(body: CharacterBody3D, cam_right: Vector3, sprint: bool) -> void:
 	_set_right(cam_right)
 	rest_gap = _radius(body)
+	lost_t = 0.0
 	wall_vel = body.velocity - normal * body.velocity.dot(normal)
 	phase = Phase.RUN if sprint or wall_vel.length() > RUN_MIN else Phase.CRAWL
 
@@ -95,6 +99,7 @@ func detach() -> void:
 	wall_vel = Vector3.ZERO
 	f_wall = Vector3.ZERO
 	f_grip = Vector3.ZERO
+	lost_t = 0.0
 
 
 ## Capsule radius of the body's first CollisionShape3D: the axis-to-face gap when touching.
@@ -123,9 +128,26 @@ func contact_dist(body: CharacterBody3D) -> float:
 
 
 ## Still touching the face? The press in step() holds the gap, so this only decides whether the
-## face is still there: a false here means the body walked off it.
-func stick(body: CharacterBody3D) -> bool:
-	return contact_dist(body) != INF
+## face is still there: a false here means the body walked off it. A lost ray is tolerated for
+## CRAWL_STICK_TIME so a frame's edge cannot flip the crawl between attached and wrapped every
+## frame — the normal (and with it the crawl frame) is held across that flicker.
+func stick(body: CharacterBody3D, dt: float) -> bool:
+	if contact_dist(body) != INF:
+		lost_t = 0.0
+		return true
+	lost_t += dt
+	return lost_t < CRAWL_STICK_TIME
+
+
+## Grounded on a lip rather than on the floor: the ground under the feet stops a step out from the
+## body. A sill or a frame top ends there; a street or a roof carries on. Asks about the ground,
+## not the wall, because the wall is exactly what a lip is hanging off — a face probe at the body
+## says "wall" on both and cannot tell them apart.
+func on_lip(body: CharacterBody3D) -> bool:
+	var from: Vector3 = body.global_position + normal * LIP_OUT + Vector3.UP * 0.1
+	var q := Layers.ray(from, from + Vector3.DOWN * LIP_OUT)
+	q.exclude = [body.get_rid()]
+	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## Walking past an outer corner: probe from a point already around the edge and adopt the face
@@ -162,11 +184,21 @@ func wrap(body: CharacterBody3D, cam_right: Vector3) -> bool:
 ## An inner (concave) corner: the body ran into a face perpendicular to the one it is on. Adopt
 ## that face so the crawl turns the corner instead of pressing into it forever. The solver already
 ## says what was hit, so no probe of our own. False when the step touched nothing new.
+## A perpendicular face met while the face being climbed is still in reach is not a corner: it is
+## a frame, a sill or a pipe sticking out of the wall. Those slide like a slope — the velocity into
+## them is dropped and the crawl carries on — because adopting their normal made a sideways approach
+## to a window flip the face every frame (the stutter) instead of riding past the frame.
 func turn_inner(body: CharacterBody3D, cam_right: Vector3) -> bool:
+	var on_face := contact_dist(body) != INF  # the face being climbed is still there
 	for i in body.get_slide_collision_count():
 		var n: Vector3 = body.get_slide_collision(i).get_normal()
 		if absf(n.y) > 0.35 or n.dot(normal) > 0.7:
 			continue  # floor, ceiling, or the face we are already on
+		if on_face:
+			var into := wall_vel.dot(n)
+			if into < 0.0:
+				wall_vel -= n * into  # slide along the protruding face, keep the frame we are on
+			continue
 		normal = n.normalized()
 		_set_right(cam_right)
 		rest_gap = _radius(body)
