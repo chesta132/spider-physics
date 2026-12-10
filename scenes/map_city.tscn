@@ -1,14 +1,15 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/maps/scene.gltf" id="1_map"]
+[ext_resource type="PackedScene" path="res://assets/city_pack/scene.gltf" id="1_map"]
 [ext_resource type="Script" path="res://scripts/map_collision.gd" id="2_bake"]
 [ext_resource type="Script" path="res://scripts/world_boundary.gd" id="3_boundary"]
 
 [node name="MapCity" type="Node3D"]
+scale = Vector3(2, 2, 2)
 script = ExtResource("2_bake")
 
 [node name="Offset" type="Node3D" parent="."]
-position = Vector3(-1835.46, 0, 1194.408)
+position = Vector3(22.71288, 0, -51.48843)
 
 [node name="Model" parent="Offset" instance=ExtResource("1_map")]
 

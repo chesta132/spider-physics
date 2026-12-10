@@ -30,11 +30,11 @@ transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, -100.5, -80)
 [node name="Map" parent="City" unique_id=916002872 instance=ExtResource("2")]
 
 [node name="Camera" type="Camera3D" parent="." unique_id=734625703]
-transform = Transform3D(1, 0, 0, 0, 0.99026805, 0.1391731, 0, -0.1391731, 0.99026805, 0, 4, 14)
+transform = Transform3D(1, 0, 0, 0, 0.99026805, 0.1391731, 0, -0.1391731, 0.99026805, 0, -50, 14)
 current = true
 
 [node name="Avatar" type="Node3D" parent="." unique_id=2146533495]
-transform = Transform3D(1.7320508, 0, -1, 0, 2, 0, 1, 0, 1.7320508, 5.5, 0, 7.5)
+transform = Transform3D(1.7320508, 0, -1, 0, 2, 0, 1, 0, 1.7320508, 5.5, -54, 7.5)
 
 [node name="Rig" parent="Avatar" unique_id=674958493 instance=ExtResource("3")]
 
