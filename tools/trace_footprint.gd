@@ -4,7 +4,7 @@ extends SceneTree
 ## hits WORLD geometry. The exterior is the empty region connected to the grid border. Every playable
 ## cell that touches the exterior contributes an edge; edges merge into straight runs, and each run
 ## becomes one wall rect lying on the exterior side of the edge.
-## Writes assets/maps/footprint.json (the barrier reads it) and a colour preview PNG.
+## Writes assets/city_pack/footprint.json (the barrier reads it) and a colour preview PNG.
 ## Re-run only when the map changes. Run: godot --headless -s tools/trace_footprint.gd
 
 const Layers := preload("res://scripts/layers.gd")
@@ -14,7 +14,7 @@ const T := 2.0             # m, wall thickness: one cell
 const INSET := 3.0         # m the barrier sits inside the map's outer edge
 const TOP_PAD := 30.0      # m above the tallest geometry (world_boundary may raise the top further)
 const BOTTOM := -2.0       # m, where the walls end, under the floor
-const OUT_JSON := "res://assets/maps/footprint.json"
+const OUT_JSON := "res://assets/city_pack/footprint.json"
 const OUT_PNG := "/home/chardy/.hermes/cache/scratch/footprint.png"
 
 var _map: Node3D

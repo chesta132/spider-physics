@@ -5,11 +5,11 @@
 [ext_resource type="Script" path="res://scripts/world_boundary.gd" id="3_boundary"]
 
 [node name="MapCity" type="Node3D"]
-scale = Vector3(2, 2, 2)
 script = ExtResource("2_bake")
 
 [node name="Offset" type="Node3D" parent="."]
 position = Vector3(22.71288, 0, -51.48843)
+scale = Vector3(2, 2, 2)
 
 [node name="Model" parent="Offset" instance=ExtResource("1_map")]
 

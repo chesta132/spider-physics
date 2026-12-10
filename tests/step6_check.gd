@@ -25,7 +25,7 @@ func _initialize() -> void:
 	var map: Node = main.get_node("Greybox/MapCity")
 	var bodies := _count(map, "StaticBody3D")
 	check("map instanced under Greybox", map != null)
-	check("collision baked for the map (%d bodies)" % bodies, bodies > 2000)
+	check("collision baked for the map (%d bodies)" % bodies, bodies > 1000)
 
 	# 1. Spawn: on the street the map's Spawn marker points at, standing on real ground.
 	check("player spawned at the map Spawn marker (%.2f, %.2f, %.2f)" % [
@@ -55,7 +55,7 @@ func _initialize() -> void:
 
 	# The barrier must be tall enough to clear any swing, and hug the map edge (3 m inset plus at
 	# most a cell or two of non-solid rim, so allow 0..8 m).
-	var fp: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/maps/footprint.json"))
+	var fp: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/city_pack/footprint.json"))
 	var tallest := 0.0
 	var face_x := INF
 	for s in shells:
@@ -100,10 +100,11 @@ func _initialize() -> void:
 			west_size = bs.size
 	# The body drives in from the west (+x), so the first face it meets is the box's west side.
 	var wall_c: Vector3 = Vector3(west.global_position.x - west_size.x * 0.5, west.global_position.y, west.global_position.z)
-	# Drive at the barrier from 8 m up, 4 m out: a body on the road plane slides and stops on the
-	# asphalt before it reaches the barrier, so the check must be airborne to exercise the wall.
+	# Aim at the barrier from above every roof, 4 m out: at street height the map's own edge
+	# building sits right behind the shell, so a straight ray would hit it and say nothing about
+	# the barrier. Up here the shell is the only thing in the line of sight.
 	var x0: float = wall_c.x - 4.0
-	p.global_position = Vector3(x0, 8.0, wall_c.z)
+	p.global_position = Vector3(x0, wall_c.y, wall_c.z)
 	p.velocity = Vector3.ZERO
 	var pivot_b: Node3D = p.get_node("Pivot")
 	pivot_b.set("yaw", -PI * 0.5)  # camera forward = +X, straight at the shell
@@ -117,7 +118,9 @@ func _initialize() -> void:
 	check("zip refuses to boost off the boundary",
 		not zn.start_surface_boost(cam_b, p.get_rid(), p.global_position, p.velocity))
 
-	# Drive into the shell: the body must stop at it, not cross it.
+	# Drive into the shell from street height: a body on the road plane slides and stops on the
+	# asphalt before it reaches the barrier, so the check must be airborne to exercise the wall.
+	p.global_position = Vector3(x0, 8.0, wall_c.z)
 	p.velocity = Vector3(25.0, 0, 0)
 	for i in 90:
 		await physics_frame

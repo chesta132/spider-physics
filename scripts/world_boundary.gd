@@ -2,7 +2,7 @@ extends Node3D
 const Layers := preload("res://scripts/layers.gd")  # collision layer bits
 const BoundarySign := preload("res://scripts/boundary_sign.gd")
 ## Perimeter barrier that follows the map's real edge, plus a floor under it.
-## Walls come from assets/maps/footprint.json (tools/trace_footprint.gd): one rect per straight run
+## Walls come from assets/city_pack/footprint.json (tools/trace_footprint.gd): one rect per straight run
 ## of exterior-facing edge, so they hug the buildings and roads instead of a bounding box.
 ## Solid for the player on Layers.BOUNDARY, which every gameplay ray masks out, so a web or zip
 ## never anchors to the barrier.
@@ -10,7 +10,7 @@ const BoundarySign := preload("res://scripts/boundary_sign.gd")
 ## perimeter walked, faded in by distance (scripts/boundary_sign.gd).
 ## ponytail: no ceiling, dev fly is noclip so a lid would only cause an invisible head-bonk.
 
-const FOOTPRINT := "res://assets/maps/footprint.json"
+const FOOTPRINT := "res://assets/city_pack/footprint.json"
 const WALL_TOP := 600.0    # m absolute: far above the tallest roof, any swing or super jump
 const STEP := 40.0         # m of perimeter between signs
 const SIGN_CENTRE_Y := 2.2  # m above street level

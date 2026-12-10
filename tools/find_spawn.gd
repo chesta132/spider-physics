@@ -3,7 +3,7 @@ extends SceneTree
 ## A good spawn is: flat ground at street level, open for 2.4 m above it, and boxed in by geometry
 ## within swing range on several sides — a street canyon, not a rooftop and not inside a wall.
 ## Prints candidates in the map's OWN coordinates; offset the map by -spawn to put it at the origin.
-## Usage: godot --headless -s tools/find_spawn.gd -- res://assets/maps/scene.gltf [grid]
+## Usage: godot --headless -s tools/find_spawn.gd -- res://assets/city_pack/scene.gltf [grid]
 
 const HEAD_CLEAR := 2.4     # m, free space needed above the ground point
 const SWING_REACH := 40.0   # m, how far a building may be and still be a swing anchor
@@ -17,7 +17,7 @@ var _grid := 10.0
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	var path: String = args[0] if args.size() > 0 else "res://assets/maps/scene.gltf"
+	var path: String = args[0] if args.size() > 0 else "res://assets/city_pack/scene.gltf"
 	if args.size() > 1:
 		_grid = float(args[1])
 	_map = (load(path) as PackedScene).instantiate() as Node3D
