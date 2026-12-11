@@ -1,5 +1,5 @@
 extends SceneTree
-## Step 7 checks: the grounded animation set. Run: godot --headless -s tests/anim_check.gd
+## Ground animation checks: the idle / walk / run / jump set. Run: godot --headless -s tests/ground_anim_check.gd
 ## Proves the clips exist, are actually driven by state, respond to speed, and move bones —
 ## and that the cosmetic rig still never writes the heading (physics/movement owns that).
 

@@ -1,7 +1,7 @@
 extends SceneTree
-## Step 3 checks: web anchors on geometry only, high and forward; fixed-length rope; real swing;
+## Web swing checks: web anchors on geometry only, high and forward; fixed-length rope; real swing;
 ## release cases A/B; falling strand; F3 pendulum readout.
-## Run: godot --headless -s tests/step3_check.gd
+## Run: godot --headless -s tests/web_swing_check.gd
 
 const PC := preload("res://scripts/player_controller.gd")
 const MASS := 70.0

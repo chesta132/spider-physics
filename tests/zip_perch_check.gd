@@ -1,7 +1,7 @@
 extends SceneTree
-## Step 4 checks: Ctrl zip, outer-corner perch hints, Watching state, no-hint forward boost,
+## Zip and perch checks: Ctrl zip, outer-corner perch hints, Watching state, no-hint forward boost,
 ## and the F3 zip metrics for both modes.
-## Run: godot --headless -s tests/step4_check.gd
+## Run: godot --headless -s tests/zip_perch_check.gd
 
 const MASS := 70.0
 const G := 9.8

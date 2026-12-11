@@ -1,10 +1,10 @@
 extends SceneTree
 const Layers := preload("res://scripts/layers.gd")  # collision layer bits
-## Step 6 checks: the real city map and the rigged player model are wired in and still playable.
+## City map checks: the real city map and the rigged player model are wired in and still playable.
 ## Verifies baked collision exists, the player spawns on a street, wall crawl attaches to a real
 ## building with an outward normal, perch hints appear on real rooftops, and the model is fitted
 ## to the 1.8 m capsule with feet at y=0 and its face along +Z.
-## Run: godot --headless -s tests/step6_check.gd
+## Run: godot --headless -s tests/city_map_check.gd
 
 var fails := 0
 

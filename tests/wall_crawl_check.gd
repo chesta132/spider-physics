@@ -1,6 +1,6 @@
 extends SceneTree
-## Step 5 checks: wall attach, crawl, run, wall jump, top-edge climb and drop, F3 wall readout.
-## Run: godot --headless -s tests/step5_check.gd
+## Wall crawl checks: wall attach, crawl, run, wall jump, top-edge climb and drop, F3 wall readout.
+## Run: godot --headless -s tests/wall_crawl_check.gd
 
 const PC := preload("res://scripts/player_controller.gd")
 const MASS := 70.0

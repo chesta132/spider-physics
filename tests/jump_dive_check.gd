@@ -1,6 +1,6 @@
 extends SceneTree
-## Step 2 checks: super jump charge, dive and fast dive, heavy-landing state.
-## Run: godot --headless -s tests/step2_check.gd
+## Jump, dive and landing checks: super jump charge, dive and fast dive, heavy-landing state.
+## Run: godot --headless -s tests/jump_dive_check.gd
 
 const PC := preload("res://scripts/player_controller.gd")
 var fails := 0
