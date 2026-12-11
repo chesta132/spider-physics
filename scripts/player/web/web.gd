@@ -1,7 +1,7 @@
 extends Node3D
 const Sound := preload("res://scripts/sound.gd")
 const Layers := preload("res://scripts/layers.gd")  # collision layer bits
-const Hands := preload("res://scripts/player/hands.gd")  # hand sockets, shared with every web action
+const Hands := preload("res://scripts/player/web/hands.gd")  # hand sockets, shared with every web action
 ## One web per hand. Fixed-length pendulum, solved in two places:
 ##  - step(): before integration, remove outward radial speed while taut and add tangential drive.
 ##  - project(): after move_and_slide, put the body back on the rope sphere, so the rope never

@@ -4,7 +4,7 @@ extends SceneTree
 ## live web while swinging / zipping and eases upright again on release.
 ## Run: godot --headless -s tests/web_hand_check.gd
 
-const Hands := preload("res://scripts/player/hands.gd")
+const Hands := preload("res://scripts/player/web/hands.gd")
 var fails := 0
 
 
