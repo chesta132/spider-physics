@@ -231,7 +231,11 @@ func _initialize() -> void:
 	p.velocity = Vector3.ZERO
 	for i in 10:
 		await physics_frame
-	cam.rotation.y = deg_to_rad(-90.0)
+	# Aim with the pivot's yaw, as the mouse does: turning the Camera node itself tilts its right
+	# vector under the pitch node, and the crawl would strafe uphill.
+	var pivot: Node3D = p.get_node("Pivot")
+	pivot.set("yaw", deg_to_rad(-90.0))
+	cam.rotation.y = 0.0
 	p.global_position = Vector3(38.5, 5.0, -16)
 	p.velocity = Vector3.ZERO
 	for i in 3:
@@ -263,6 +267,7 @@ func _initialize() -> void:
 	check("corner wrap adopts the perpendicular face (normal %s)" % wall.normal, wrapped)
 	check("corner wrap keeps the body on a wall", wall.active())
 	check("corner wrap stays in a wall state (state %s)" % p.STATE_NAMES[p.state], p.state == p.State.WALL_CRAWL or p.state == p.State.WALL_RUN)
+	pivot.set("yaw", 0.0)
 
 	# 12. Climb-over is interpolated, not a teleport
 	p.global_position = Vector3(30, 0.1, -22)
