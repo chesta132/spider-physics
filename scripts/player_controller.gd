@@ -1,10 +1,14 @@
 extends CharacterBody3D
-## Physics movement controller.
-## Step 1: idle, walk, run, jump, fall, dev fly. Step 2: charged super jump, dive and fast dive,
-## and a Landing state after heavy drops. Each step sums explicit forces, integrates velocity, then
-## move_and_slide resolves contacts. Godot's solver owns the touchdown; this script only reads it.
+## The player: a force-based movement controller, plus the glue that drives the model.
+##
+## Every physics frame one mode runs (_walk, _wall_tick, _zip_tick, _watching, _climb_tick or _fly).
+## It sums explicit forces, integrates velocity, then move_and_slide resolves contacts. Godot's
+## solver owns the touchdown; this script only reads it. After that the frame is cosmetic:
+## _refine_state picks the State, which picks the animation clip, the body turn and the lean.
+## Webs, zip and wall crawling live in web.gd, zip.gd and wall.gd and are driven from here.
+##
 ## Kerbs: the city's sidewalks are 0.20 m high. At the capsule's bottom sphere that edge reads as a
-## ~60 deg contact normal, so floor_max_angle in player.tscn is 65 deg — inside the floor angle it
+## ~60 deg contact normal, so floor_max_angle in player.tscn is 65 deg: inside the floor angle it
 ## is a slope the solver walks up, outside it a wall that cancels all motion. No step-up code.
 ## Child "Visual" is cosmetic only; its "Body" mesh is recolored per state.
 const PlayerAudio := preload("res://scripts/player_audio.gd")
