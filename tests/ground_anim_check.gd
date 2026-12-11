@@ -4,6 +4,7 @@ extends SceneTree
 ## and that the cosmetic rig still never writes the heading (physics/movement owns that).
 
 const PC := preload("res://scripts/player/controller.gd")
+const PlayerAnimator := preload("res://scripts/player/visual/animator.gd")
 var fails := 0
 
 
@@ -60,7 +61,7 @@ func _initialize() -> void:
 	# Rest: IDLE and the idle clip running.
 	check("rest state IDLE (%s)" % p.STATE_NAMES[p.state], p.state == PC.State.IDLE)
 	check("rest clip is moves/idle (%s)" % ap.current_animation, ap.current_animation == "moves/idle")
-	check("crossfade 0.15-0.2 s (%.2f)" % PC.ANIM_FADE, PC.ANIM_FADE >= 0.15 and PC.ANIM_FADE <= 0.2)
+	check("crossfade 0.15-0.2 s (%.2f)" % PlayerAnimator.FADE, PlayerAnimator.FADE >= 0.15 and PlayerAnimator.FADE <= 0.2)
 
 	# Idle must be subtle: legs at rest, torso barely moves, head bobs about a centimetre.
 	var idle_leg := await leg_peak(sk, 40)

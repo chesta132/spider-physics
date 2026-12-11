@@ -13,6 +13,7 @@ extends CharacterBody3D
 ## Child "Visual" is cosmetic only; its "Body" mesh is recolored per state.
 const PlayerAudio := preload("res://scripts/player/fx/audio.gd")
 const LandingCrack := preload("res://scripts/player/fx/landing_crack.gd")
+const PlayerAnimator := preload("res://scripts/player/visual/animator.gd")
 
 const PlayerState := preload("res://scripts/player/state/player_state.gd")
 const State = PlayerState.State  # aliases, so callers keep writing PC.State.IDLE
@@ -49,10 +50,6 @@ const WALL_REATTACH_CD := 0.12  # s, no re-grabbing the wall just jumped off
 const WALL_TURN_RATE := 14.0  # 1/s, visual turn while on a wall (smooth around corners)
 const WALL_ATTACH_SPEED := 3.0  # m/s, grounded attach needs at least this much horizontal speed
 const FLY_SPEED := 14.0      # m/s, dev noclip only
-const ANIM_FADE := 0.18      # s, crossfade between the grounded clips (idle/walk/run)
-const ANIM_SNAP := 0.10      # s, faster blend into the held jump / landing poses
-const SWING_JUMP_LOOP_START := 0.4  # s, swing_jump = 0.2 s launch pose + 0.2 s blend, then loops from here to the end
-const ANIM_RATE := 0.9       # clip seconds per second at walk speed; scaled by actual ground speed
 const LEAN_SWING_PITCH := 55.0  # deg, biggest torso pitch while swinging, tipped forward (down-swing) or back (up-swing)
 const LEAN_BANK := 25.0      # deg, biggest roll into the swing arc
 const LEAN_IN := 6.0         # 1/s, blend into the web lean
@@ -107,8 +104,7 @@ var wall_fwd := Vector3.FORWARD  # unit, last direction of travel along the face
 var wall_pivot := 0.0        # m, body-space height the wall frame turns around
 var wall_hug := 0.0          # m, how far the model is pulled toward the face
 
-var _shown := -1
-var _shown_webs := 0   # web count the current clip was picked for (1 vs 2 web variants)
+var animator := PlayerAnimator.new()
 var _audio := PlayerAudio.new()
 var _crack := LandingCrack.new()
 
@@ -124,32 +120,11 @@ var _crack := LandingCrack.new()
 
 
 func _ready() -> void:
-	if anim:
-		anim.animation_finished.connect(_on_anim_finished)
-		# The first play of this external clip makes AnimationPlayer build its track cache. Do that
-		# before the first frame, rather than during the player's first swing jump.
-		_prewarm_animation("moves/swing_jump")
+	animator.attach(anim)
 	state_label.visible = OS.is_debug_build()
 	web_l.side = -1.0
 	web_r.side = 1.0
 	_audio.attach(self)
-
-
-func _prewarm_animation(path: String) -> void:
-	if not anim.has_animation(path):
-		return
-	anim.play(path, 0.0)
-	anim.seek(0.0, true)
-	anim.stop()
-
-
-
-## Godot only loops a whole clip, so swing_jump (launch pose + loop) is not set to loop: when it
-## runs out while still swinging-jumping, restart it past the launch pose.
-func _on_anim_finished(clip: StringName) -> void:
-	if state == State.SWING_JUMP and String(clip).ends_with("swing_jump"):
-		anim.play(clip, 0.0)
-		anim.seek(SWING_JUMP_LOOP_START, true)
 
 
 func _physics_process(dt: float) -> void:
@@ -188,7 +163,7 @@ func _physics_process(dt: float) -> void:
 	_set_state(_refine_state(state_for(fly, grounded, velocity.y, wish.length_squared() > 0.01, sprint)))
 	_turn_visual(dt)
 	_web_lean(dt)
-	_update_anim(dt)
+	animator.update_speed(state, velocity, wall_node.wall_vel.length(), WALK_SPEED)
 	_crack.update(dt, state == State.LAND)
 	var airborne: bool = not grounded and not fly and not watching and not climbing and not wall_node.active()
 	_audio.update_wind(dt, airborne, velocity.length())
@@ -739,82 +714,14 @@ func _set_state(s: State) -> void:
 		label += "  [" + bar + "]"
 	state = s
 	state_label.text = label
-	var webs := _web_count()
-	if s == _shown and webs == _shown_webs:
+	if not animator.show_state(s, _web_count()):
 		return
-	_shown = s
-	_shown_webs = webs
-	_play_ground_clip(s)
 	state_label.modulate = STATE_COLORS[s]
 	var body := visual.get_node_or_null("Body") as MeshInstance3D  # absent with a real model
 	if body:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = STATE_COLORS[s]
 		body.material_override = mat
-
-
-## State -> clip. Swing states pick the one-web or two-web variant from the live web count.
-## Unlisted states leave the last clip running through its crossfade. Clips live in the rig's
-## "moves" library: the ground/air set from tools/normalize_rig.gd, the web set from
-## tools/add_swing_clips.gd.
-func _play_ground_clip(s: State) -> void:
-	if anim == null:
-		return
-	var clip := ""
-	match s:
-		State.IDLE: clip = "idle"
-		State.WALK: clip = "walk"
-		State.RUN: clip = "run"
-		State.JUMP: clip = "jump"
-		State.FALL: clip = "fall"
-		State.LAND: clip = "land"
-		State.SWING_UP: clip = "swing_up_%d" % _web_count()
-		State.SWING_DOWN: clip = "swing_down_%d" % _web_count()
-		State.SWING_JUMP: clip = "swing_jump"
-		State.ZIP: clip = "zip"
-		State.CHARGE: clip = "charge"
-		State.SUPER: clip = "super_jump"
-		State.DIVE: clip = "dive"
-		State.FAST_DIVE: clip = "fast_dive"
-		State.FLY: clip = "dev_fly"
-		State.WATCHING: clip = "watching"
-		# WALL RUN has no clip of its own: it is the run stride, re-aimed at the face by the body frame.
-		State.WALL_RUN: clip = "run"
-		State.WALL_CRAWL: clip = "wall_crawl"
-		State.WALL_JUMP: clip = "wall_jump"
-		State.WALL_EDGE_UP: clip = "wall_edge_up"
-		State.WALL_EDGE_DOWN: clip = "wall_edge_down"
-		_:
-			return
-	if anim.has_animation("moves/" + clip):
-		# Impact states snap; the ground trio keeps the slower blend.
-		var snap: bool = s == State.JUMP or s == State.LAND or s == State.SWING_JUMP or s == State.WALL_JUMP
-		var fade: float = ANIM_SNAP if snap else ANIM_FADE
-		anim.play("moves/" + clip, fade)
-
-
-## Playback follows real ground speed, so 5 m/s reads as a walk and 9 m/s as a run. On a face the
-## same rule applies to speed ALONG the face: a crawl with no input holds its current pose exactly
-## (speed_scale 0) and picks the motion back up when the body starts moving again.
-func _update_anim(_dt: float) -> void:
-	if anim == null:
-		return
-	if state == State.FALL:
-		# Faster descent advances the fall pose without changing physics or the clip's loop.
-		anim.speed_scale = clampf(0.8 + absf(velocity.y) / 18.0, 0.8, 1.4)
-	elif state == State.WALL_CRAWL:
-		var v: float = wall_node.wall_vel.length()
-		anim.speed_scale = 0.0 if v < 0.2 else clampf(ANIM_RATE * v / WALK_SPEED, 0.6, 1.4)
-	elif state == State.WALL_RUN:
-		anim.speed_scale = clampf(ANIM_RATE * wall_node.wall_vel.length() / WALK_SPEED, 0.8, 1.4)
-	elif state == State.SWING_UP or state == State.SWING_DOWN or state == State.SWING_JUMP or state == State.ZIP \
-			or state == State.WALL_JUMP or state == State.WALL_EDGE_UP or state == State.WALL_EDGE_DOWN \
-			or state == State.CHARGE or state == State.SUPER or state == State.DIVE or state == State.FAST_DIVE \
-			or state == State.FLY or state == State.WATCHING:
-		# Web clips, the wall one-shots and the held air/perch poses: physics and the state window set timing.
-		anim.speed_scale = 1.0
-	else:
-		anim.speed_scale = clampf(ANIM_RATE * Vector2(velocity.x, velocity.z).length() / WALK_SPEED, 0.8, 1.4)
 
 
 func _camera_relative_wish() -> Vector3:
