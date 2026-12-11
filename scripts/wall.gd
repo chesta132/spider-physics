@@ -248,9 +248,15 @@ func wrap(body: CharacterBody3D, cam_right: Vector3) -> bool:
 	# Stand the probe off in the direction of travel, which is the way the corner is: past it, and
 	# out from the face. Nothing here is axis-aligned or a multiple of 90 deg.
 	var travel := wall_vel - normal * wall_vel.dot(normal)
-	if travel.length() < 0.1:
+	var travel_speed := travel.length()
+	if travel_speed < 0.1:
 		travel = right
-	var from: Vector3 = base + travel.normalized() * 0.6 - normal * (rest_gap + 0.25)
+		travel_speed = 0.0
+	# stick() tolerates a lost face for lost_t seconds before this runs, and the body keeps moving
+	# meanwhile. Stand the probe where it would have stood the moment the face was lost: from the
+	# body's current spot the end face is out of the ray's reach at crawl speed.
+	var lag := travel_speed * lost_t
+	var from: Vector3 = base + travel.normalized() * (0.6 - lag) - normal * (rest_gap + 0.25)
 	# A fan, not a ladder: fixed 45 deg rays only ever see 0/45/90 deg faces and miss every corner
 	# in between, so sweep fine and keep the nearest face that is not one of ours.
 	var best := INF
