@@ -1,6 +1,6 @@
 extends Node3D
 ## Third-person orbit pivot. Child of the player body, so it rides the body's physics-interpolated transform.
-## Yaw here is camera-only. The player's facing is set from velocity in player_controller.gd.
+## Yaw here is camera-only. The player's facing is set from velocity in scripts/player/controller.gd.
 
 @export var sensitivity := 0.0025
 

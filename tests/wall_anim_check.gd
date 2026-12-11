@@ -3,7 +3,7 @@ extends SceneTree
 ## body's "down" into the face (RUN) or its chest on the face (CRAWL), the crawl freezes and resumes,
 ## and every new clip exists and loops. Run: godot --headless -s tests/wall_anim_check.gd
 
-const PC := preload("res://scripts/player_controller.gd")
+const PC := preload("res://scripts/player/controller.gd")
 const CLIPS := ["wall_crawl", "wall_jump", "wall_edge_up", "wall_edge_down"]
 const MAX_KEYS_PER_TRACK := 5  # a clip stays hand-editable: a handful of keys per bone, no baked curves
 var fails := 0

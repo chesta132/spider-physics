@@ -4,7 +4,7 @@ extends Node3D
 const N_TO_M := 0.004  # display scale: arrow length in metres per newton
 const VEC_NAMES := ["F_g", "F_N", "F_app", "F_d", "T", "F_zip", "N", "f"]
 const VEC_COLORS := [Color.RED, Color.GREEN, Color.DEEP_SKY_BLUE, Color.YELLOW, Color.MAGENTA, Color.CYAN, Color.ORANGE, Color.LIME_GREEN]
-const CTRL := preload("res://scripts/player_controller.gd")
+const CTRL := preload("res://scripts/player/controller.gd")
 
 var DEV := OS.is_debug_build()
 var _p: CharacterBody3D

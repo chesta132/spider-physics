@@ -3,7 +3,7 @@ extends SceneTree
 ## release cases A/B; falling strand; F3 pendulum readout.
 ## Run: godot --headless -s tests/web_swing_check.gd
 
-const PC := preload("res://scripts/player_controller.gd")
+const PC := preload("res://scripts/player/controller.gd")
 const MASS := 70.0
 const G := 9.8
 var fails := 0

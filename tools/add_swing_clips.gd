@@ -72,7 +72,7 @@ const CLIPS := [
 			"Thigh.R": Vector3(24, 0, 0), "LowerLeg.R": Vector3(60, 0, 0)}]]},
 	{"name": "swing_jump", "len": 0.6, "loop_from": 0.201,
 		# Launch pose held for 0.2 s, then the clip below loops. Godot can't loop part of a clip, so
-		# the clip itself is LOOP_NONE and player_controller.gd restarts it at loop_from.
+		# the clip itself is LOOP_NONE and scripts/player/controller.gd restarts it at loop_from.
 		"intro": [0.2, {"Torso": Vector3(42, 0, 0), "Head": Vector3(-18, 0, 0),
 			"UpperArm.L": Vector3(-48, 0, -8), "UpperArm.R": Vector3(-48, 0, 8),
 			"Forearm.L": Vector3(-22, 0, -8), "Forearm.R": Vector3(-22, 0, 8),

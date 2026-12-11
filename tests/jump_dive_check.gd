@@ -2,7 +2,7 @@ extends SceneTree
 ## Jump, dive and landing checks: super jump charge, dive and fast dive, heavy-landing state.
 ## Run: godot --headless -s tests/jump_dive_check.gd
 
-const PC := preload("res://scripts/player_controller.gd")
+const PC := preload("res://scripts/player/controller.gd")
 var fails := 0
 var main: Node
 var p: CharacterBody3D

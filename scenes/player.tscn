@@ -1,11 +1,11 @@
 [gd_scene load_steps=10 format=3]
 
-[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_ctrl"]
-[ext_resource type="Script" path="res://scripts/physics_hud.gd" id="2_hud"]
-[ext_resource type="Script" path="res://scripts/orbit_camera.gd" id="3_cam"]
-[ext_resource type="Script" path="res://scripts/web.gd" id="4_web"]
-[ext_resource type="Script" path="res://scripts/zip.gd" id="5_zip"]
-[ext_resource type="Script" path="res://scripts/wall.gd" id="6_wall"]
+[ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/player/physics_hud.gd" id="2_hud"]
+[ext_resource type="Script" path="res://scripts/player/orbit_camera.gd" id="3_cam"]
+[ext_resource type="Script" path="res://scripts/player/web.gd" id="4_web"]
+[ext_resource type="Script" path="res://scripts/player/zip.gd" id="5_zip"]
+[ext_resource type="Script" path="res://scripts/player/wall.gd" id="6_wall"]
 [ext_resource type="PackedScene" path="res://assets/player_lego/player_rig.tscn" id="7_model"]
 
 [sub_resource type="CapsuleShape3D" id="cap_shape"]

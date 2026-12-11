@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot --headless -s tests/curb_check.gd
 ## Case A (real map): walk -Z from spawn over the 0.20 m kerbed strip at 9.5 m.
 ## Case B (greybox): a 0.20 m box kerb in front of the player.
-const PC := preload("res://scripts/player_controller.gd")
+const PC := preload("res://scripts/player/controller.gd")
 var fails := 0
 
 

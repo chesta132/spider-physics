@@ -73,7 +73,7 @@ func _initialize() -> void:
 		root_pitch["fast_dive"] > root_pitch["dive"] + 10.0)
 
 	# 3. Each state picks its own clip (animation wiring only, no state machine change).
-	var PC := load("res://scripts/player_controller.gd")
+	var PC := load("res://scripts/player/controller.gd")
 	for pair in [[PC.State.CHARGE, "moves/charge"], [PC.State.SUPER, "moves/super_jump"],
 			[PC.State.DIVE, "moves/dive"], [PC.State.FAST_DIVE, "moves/fast_dive"],
 			[PC.State.FLY, "moves/dev_fly"], [PC.State.WATCHING, "moves/watching"]]:

@@ -3,7 +3,7 @@ extends SceneTree
 ## Proves the clips exist, are actually driven by state, respond to speed, and move bones —
 ## and that the cosmetic rig still never writes the heading (physics/movement owns that).
 
-const PC := preload("res://scripts/player_controller.gd")
+const PC := preload("res://scripts/player/controller.gd")
 var fails := 0
 
 

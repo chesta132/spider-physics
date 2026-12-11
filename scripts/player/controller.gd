@@ -11,8 +11,8 @@ extends CharacterBody3D
 ## ~60 deg contact normal, so floor_max_angle in player.tscn is 65 deg: inside the floor angle it
 ## is a slope the solver walks up, outside it a wall that cancels all motion. No step-up code.
 ## Child "Visual" is cosmetic only; its "Body" mesh is recolored per state.
-const PlayerAudio := preload("res://scripts/player_audio.gd")
-const LandingCrack := preload("res://scripts/landing_crack.gd")
+const PlayerAudio := preload("res://scripts/player/audio.gd")
+const LandingCrack := preload("res://scripts/player/landing_crack.gd")
 
 enum State { IDLE, WALK, RUN, JUMP, FALL, FLY, CHARGE, SUPER, DIVE, FAST_DIVE, LAND, ZIP, WATCHING, SWING_UP, SWING_DOWN, SWING_JUMP, WALL_CRAWL, WALL_RUN, WALL_JUMP, WALL_EDGE_UP, WALL_EDGE_DOWN }
 const STATE_NAMES := ["IDLE", "WALK", "RUN", "JUMP", "FALL", "DEV-FLY", "CHARGE", "SUPER JUMP", "DIVE", "FAST DIVE", "LAND", "ZIP", "WATCHING", "SWING UP", "SWING DOWN", "SWING JUMP", "WALL CRAWL", "WALL RUN", "WALL JUMP", "WALL EDGE UP", "WALL EDGE DOWN"]

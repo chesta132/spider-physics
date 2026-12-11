@@ -2,7 +2,7 @@ extends SceneTree
 ## Movement checks: ground physics (traction, drag, jump), state selection, camera rig and the F3 HUD.
 ## Run: godot --headless -s tests/movement_check.gd
 
-const PC := preload("res://scripts/player_controller.gd")
+const PC := preload("res://scripts/player/controller.gd")
 var fails := 0
 
 
