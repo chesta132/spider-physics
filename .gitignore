@@ -2,3 +2,6 @@
 .godot/
 /android/
 /.argos/
+
+# Headless test output written by tests/run_all.sh
+/tests/logs/
