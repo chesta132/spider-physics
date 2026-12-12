@@ -38,7 +38,7 @@ func try_attach() -> void:
 ## On the wall: crawl/run, wall jump, and the two edge handoffs.
 func tick(dt: float) -> void:
 	var inp := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var cr := _p._cam_right()
+	var cr: Vector3 = _p._cam_right()
 	var r: String = _p.wall_node.step(dt, _p, inp, _p.MASS, Input.is_action_just_pressed("jump"), _p.sprint, cr)
 	_p.f_g = Vector3(0, -_p.MASS * _p.G, 0)
 	_p.f_d = _p.drag(_p.velocity)
