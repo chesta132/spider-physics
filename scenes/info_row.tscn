@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/info_row.gd" id="1_script"]
+
+[node name="InfoRow" type="HBoxContainer"]
+theme_override_constants/separation = 20
+script = ExtResource("1_script")
+
+[node name="Key" type="Label" parent="."]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "KEY"
+
+[node name="Action" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"ActionLabel"
+text = "Action"

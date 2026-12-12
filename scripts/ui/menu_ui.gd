@@ -31,8 +31,7 @@ const CREDIT_ROWS := [
 	["SFXs", "OpenGameArt", "https://opengameart.org"]
 ]
 
-const LINK_COLOR := Color(0.55, 0.75, 1.0)
-const LINK_HOVER_ALPHA := 0.6
+const InfoPanel := preload("res://scenes/info_panel.tscn")
 
 @export var play_text := "PLAY"
 @onready var splash: Button = $Root/Title/Splash
@@ -83,93 +82,14 @@ func _on_splash_pressed() -> void:
 	OS.shell_open(SPLASH_URL)
 
 
-func _make_link(label: Label, url: String) -> void:
-	label.add_theme_color_override("font_color", LINK_COLOR)
-	label.mouse_filter = Control.MOUSE_FILTER_STOP
-	label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	label.tooltip_text = url
-	label.mouse_entered.connect(func() -> void: label.modulate.a = LINK_HOVER_ALPHA)
-	label.mouse_exited.connect(func() -> void: label.modulate.a = 1.0)
-	label.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			OS.shell_open(url))
-
-## Modal panel: a dimmed overlay with a bevelled popup holding a heading, an optional hint, one line
-## per entry of `rows_data` ([key, action] or [key, action, url]) and a close button.
-## Modal panel: a dimmed overlay with a bevelled popup holding a heading, an optional hint, one line
-## per entry of `rows_data` ([key, action] or [key, action, url]) and a close button. It goes under
-## Root so it picks up the theme.
+## Opens the help or credits panel on top of the menu. It goes under Root so it picks up the theme.
 func show_panel(heading_text: String, hint_text: String, rows_data: Array, close_text := "CLOSE  (ESC)") -> void:
 	_close_panel()
-	var overlay := _make_overlay()
-	panel_overlay = overlay
-	$Root.add_child(overlay)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(center)
-	var column := _make_popup(center)
-	column.add_child(_make_label(heading_text, &"HeadingLabel", true))
-	if not hint_text.is_empty():
-		column.add_child(_make_label(hint_text, &"HintLabel", true))
-	column.add_child(_make_rows(rows_data))
-	var close := Button.new()
-	close.text = close_text
-	close.custom_minimum_size.y = 52
-	close.add_theme_font_size_override("font_size", 24)  # smaller than the 32 px menu buttons
-	close.pressed.connect(_close_panel)
-	column.add_child(close)
-
-
-func _make_overlay() -> ColorRect:
-	var overlay := ColorRect.new()
-	overlay.color = Color(0, 0, 0, 0.62)
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	return overlay
-
-
-## Adds the bevelled popup under `parent` and returns the column that the panel's content goes into.
-func _make_popup(parent: Control) -> VBoxContainer:
-	var popup := PanelContainer.new()
-	popup.name = "HelpPopup"
-	popup.custom_minimum_size = Vector2(560, 0)
-	popup.theme_type_variation = &"BevelPanel"
-	parent.add_child(popup)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	popup.add_child(column)
-	return column
-
-
-## The dark inset box with one line per row: a bold yellow key, then its action text.
-func _make_rows(rows_data: Array) -> PanelContainer:
-	var rows := PanelContainer.new()
-	rows.theme_type_variation = &"InsetPanel"
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 6)
-	rows.add_child(list)
-	for row in rows_data:
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 20)
-		var key := _make_label(row[0], &"KeyLabel", false)
-		key.custom_minimum_size.x = 190
-		line.add_child(key)
-		var action := _make_label(row[1], &"ActionLabel", false)
-		if row.size() > 2:
-			_make_link(action, row[2])
-		line.add_child(action)
-		list.add_child(line)
-	return rows
-
-
-func _make_label(text: String, variation: StringName, centered: bool) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.theme_type_variation = variation
-	if centered:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return label
+	var panel = InfoPanel.instantiate()
+	panel_overlay = panel
+	$Root.add_child(panel)
+	panel.show_content(heading_text, hint_text, rows_data, close_text)
+	panel.close_requested.connect(_close_panel)
 
 
 func _close_panel() -> void:

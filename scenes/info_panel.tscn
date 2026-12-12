@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/info_panel.gd" id="1_script"]
+[ext_resource type="Theme" path="res://assets/ui/pixel_theme.tres" id="2_theme"]
+
+[node name="InfoPanel" type="ColorRect"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+color = Color(0, 0, 0, 0.62)
+script = ExtResource("1_script")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Popup" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_type_variation = &"BevelPanel"
+
+[node name="Column" type="VBoxContainer" parent="Center/Popup"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="Center/Popup/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "HEADING"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Center/Popup/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "HINT"
+horizontal_alignment = 1
+
+[node name="RowsBox" type="PanelContainer" parent="Center/Popup/Column"]
+layout_mode = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Center/Popup/Column/RowsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Close" type="Button" parent="Center/Popup/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "CLOSE  (ESC)"
+
+[connection signal="pressed" from="Center/Popup/Column/Close" to="." method="_on_close_pressed"]
