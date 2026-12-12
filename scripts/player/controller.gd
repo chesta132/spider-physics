@@ -1,11 +1,11 @@
 extends CharacterBody3D
 ## The player: a force-based movement controller, plus the glue that drives the model.
 ##
-## Every physics frame one mode runs (_walk, _wall_tick, _zip_tick, _watching, _climb_tick or _fly).
-## It sums explicit forces, integrates velocity, then move_and_slide resolves contacts. Godot's
-## solver owns the touchdown; this script only reads it. After that the frame is cosmetic:
-## _refine_state picks the State, which picks the animation clip, the body turn and the lean.
-## Webs, zip and wall crawling live in web.gd, zip.gd and wall.gd and are driven from here.
+## Every physics frame one mode runs: _walk and _fly here, wall_mode (wall, climb-over) or zip_mode
+## (zip, perch). A mode sums explicit forces, integrates velocity, then move_and_slide resolves
+## contacts. Godot's solver owns the touchdown; this script only reads it. After that the frame is
+## cosmetic: _refine_state picks the State, which picks the animation clip (animator), the body
+## turn and lean (pose), and the sounds. Webs, zip and wall probing live in web/, zip/ and wall/.
 ##
 ## Kerbs: the city's sidewalks are 0.20 m high. At the capsule's bottom sphere that edge reads as a
 ## ~60 deg contact normal, so floor_max_angle in player.tscn is 65 deg: inside the floor angle it
@@ -15,6 +15,8 @@ const PlayerAudio := preload("res://scripts/player/fx/audio.gd")
 const LandingCrack := preload("res://scripts/player/fx/landing_crack.gd")
 const PlayerAnimator := preload("res://scripts/player/visual/animator.gd")
 const BodyPose := preload("res://scripts/player/visual/body_pose.gd")
+const WallMode := preload("res://scripts/player/wall/wall_mode.gd")
+const ZipMode := preload("res://scripts/player/zip/zip_mode.gd")
 
 const PlayerState := preload("res://scripts/player/state/player_state.gd")
 const State = PlayerState.State  # aliases, so callers keep writing PC.State.IDLE
@@ -43,13 +45,7 @@ const LAND_DROP := 3.0       # m, a fall this far below the air peak counts as a
 const SWING_VY := 1.5        # m/s, |velocity.y| above this splits the swing into up/down states
 const SWING_JUMP_UP := 6.0   # m/s, upward kick of a jump taken out of a swing
 const SWING_JUMP_FWD := 3.0  # m/s, forward kick of a swing jump
-const WALL_JUMP_TIME := 0.5   # s, how long a wall jump keeps the WALL JUMP state
-const WALL_EDGE_TIME := 0.3   # s, edge transition window (climb over / step down)
-const WALL_CLIMB_TIME := 0.3  # s, smooth climb from the wall face onto the roof
-const WALL_REATTACH_CD := 0.12  # s, no re-grabbing the wall just jumped off
-const WALL_ATTACH_SPEED := 3.0  # m/s, grounded attach needs at least this much horizontal speed
 const FLY_SPEED := 14.0      # m/s, dev noclip only
-const WALL_FACE_TIME := 0.18 # s, blend between the upright body and the wall frame
 
 var state := State.IDLE
 var grounded := false
@@ -82,9 +78,6 @@ var wall_cd_normal := Vector3.ZERO  # normal of the face that was jumped off
 var edge_up_t := 0.0         # s, WALL EDGE UP window after climbing onto a roof
 var edge_down_t := 0.0       # s, WALL EDGE DOWN window after stepping off a wall
 var climbing := false        # mid climb-over: a timed interpolation, no physics
-var climb_from := Vector3.ZERO
-var climb_to := Vector3.ZERO
-var climb_t := 0.0
 var diving := false
 var fast := false
 var air_peak := 0.0          # m, highest point since leaving the ground
@@ -92,6 +85,8 @@ var drag_loss := 0.0         # J, energy removed by air drag since takeoff
 
 var animator := PlayerAnimator.new()
 var pose := BodyPose.new()
+var wall_mode := WallMode.new()
+var zip_mode := ZipMode.new()
 var _audio := PlayerAudio.new()
 var _crack := LandingCrack.new()
 
@@ -109,6 +104,8 @@ var _crack := LandingCrack.new()
 func _ready() -> void:
 	animator.attach(anim)
 	pose.attach(self, visual, model, wall_node, web_l, web_r, zip_node)
+	wall_mode.attach(self)
+	zip_mode.attach(self)
 	state_label.visible = OS.is_debug_build()
 	web_l.side = -1.0
 	web_r.side = 1.0
@@ -134,16 +131,16 @@ func _physics_process(dt: float) -> void:
 	edge_up_t = maxf(edge_up_t - dt, 0.0)
 	edge_down_t = maxf(edge_down_t - dt, 0.0)
 	if Input.is_action_just_pressed("zip") and not fly and zip_node.phase == zip_node.Phase.IDLE:
-		if _zip_start():
+		if zip_mode.start():
 			watching = false  # a real zip started, so leave the perch
 	if climbing:
-		_climb_tick(dt)
+		wall_mode.climb_tick(dt)
 	elif watching:
-		_watching(dt)
+		zip_mode.perch_tick(dt)
 	elif zip_node.phase != zip_node.Phase.IDLE:
-		_zip_tick(dt)
+		zip_mode.tick(dt)
 	elif wall_node.active():
-		_wall_tick(dt)
+		wall_mode.tick(dt)
 	elif fly:
 		_fly(dt)
 	else:
@@ -228,7 +225,7 @@ func _walk(dt: float) -> void:
 	grounded = now_grounded
 	if not grounded:
 		landing = false
-	_try_wall_attach()
+	wall_mode.try_attach()
 
 
 func _web_on() -> bool:
@@ -285,207 +282,25 @@ func _flat_forward() -> Vector3:
 	return f.normalized() if f.length_squared() > 0.001 else Vector3.FORWARD
 
 
-## Attach to a vertical face when the body is moving into it.
-func _try_wall_attach() -> void:
-	if fly or watching or zip_node.phase != zip_node.Phase.IDLE or _web_on():
-		return
-	if not wall_node.probe(self, _cam_right()):
-		return
-	if wall_cd > 0.0 and wall_node.normal.dot(wall_cd_normal) > 0.7:
-		return  # just jumped off this face: let the launch clear it first
-	if wish.dot(-wall_node.normal) < 0.3:
-		return  # not heading into the wall
-	if not grounded or wall_node.on_lip(self) or Vector3(velocity.x, 0, velocity.z).length() > WALL_ATTACH_SPEED:
-		wall_node.attach(self, _cam_right(), sprint)
-		last_event = "Wall attach"
 
 
-## On the wall: crawl/run, wall jump, and the two edge handoffs.
-func _wall_tick(dt: float) -> void:
-	var inp := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var cr := _cam_right()
-	var r: String = wall_node.step(dt, self, inp, MASS, Input.is_action_just_pressed("jump"), sprint, cr)
-	f_g = Vector3(0, -MASS * G, 0)
-	f_d = drag(velocity)
-	f_n = Vector3.ZERO  # on a wall the normal force is N, drawn separately from F_N
-	f_app = Vector3.ZERO
-	f_wall = wall_node.f_wall
-	f_grip = wall_node.f_grip
-	net = f_g + f_d + f_n + f_app
-	accel = net / MASS
-	if r == "jump":
-		last_impulse = MASS * velocity
-		last_event = "Wall jump"
-		wall_jump_t = WALL_JUMP_TIME
-		wall_cd = WALL_REATTACH_CD  # grace: launch clear of this face before it can grab again
-		wall_cd_normal = wall_node.normal
-		grounded = false
-	move_and_slide()
-	grounded = is_on_floor()
-	# An inner corner: the face the body ran into becomes the face it is on, so the crawl turns
-	# the corner instead of pressing into it. Outer corners are handled by wrap() below.
-	if wall_node.active() and not grounded:
-		wall_node.turn_inner(self, cr)
-	if not wall_node.active():
-		if not grounded:
-			landing = false
-		return
-	if grounded:
-		# A sill or frame top under the feet is not the floor: the ground ends a step out from the
-		# body. Stay in the crawl there, so S keeps meaning "down the wall" instead of handing the
-		# body to walking, which walked it backwards off the ledge and dropped it.
-		if wall_node.on_lip(self):
-			last_event = "Wall crawl over ledge"
-			landing = false
-			return
-		var over: bool = wall_node.ended or wall_node.over  # came up over a lip
-		wall_node.detach()  # ran down to the floor, or up and over a lip
-		if over:
-			edge_up_t = WALL_EDGE_TIME  # same 0.3 s window as before; the body is already there
-			last_event = "Wall climb over"
-		else:
-			edge_down_t = WALL_EDGE_TIME
-			last_event = "Wall edge down"
-		return
-	# Stay on the face: re-check contact, or wrap around an outer corner. Riding over a lip the
-	# body loses the face for a moment — it is already past the edge, so let the tilt it just got
-	# carry it out and gravity put it down on the top.
-	if not wall_node.stick(self, dt):
-		if wall_node.ended or wall_node.over:
-			wall_node.detach()
-			edge_up_t = WALL_EDGE_TIME
-			last_event = "Wall climb over"
-			landing = false
-			return
-		if wall_node.wrap(self, cr):
-			last_event = "Wall corner wrap"  # adopted the next face: the press takes it from here
-			return
-		# No face in front any more: leave the crawl so the AIR state's gravity owns the body, and
-		# keep off this face for a moment so it cannot re-grab and hover in front of the edge.
-		wall_node.detach()
-		wall_cd = WALL_REATTACH_CD
-		wall_cd_normal = wall_node.normal
-		last_event = "Wall detach"
-		if not grounded:
-			landing = false
-		return
-	# A roof edge, and only a roof edge: wall.top_edge() tests chest/wall, head/sky and the top.
-	# Window frames and cornices keep the face above the head, so they never get here.
-	var roof: Vector3 = wall_node.top_edge(self)
-	if roof != Vector3.INF:
-		_start_climb(wall_node.roof_stand(roof))
-	if not grounded:
-		landing = false
 
 
-## Timed climb from the face onto the roof. Kinematic: no physics while it runs, so the future
-## climb-over animation can drive the same window.
-func _start_climb(to: Vector3) -> void:
-	climbing = true
-	climb_t = 0.0
-	climb_from = global_position
-	climb_to = to
-	velocity = Vector3.ZERO
-	wall_node.detach()
-	f_wall = Vector3.ZERO
-	f_grip = Vector3.ZERO
-	last_event = "Wall edge up"
 
 
-func _climb_tick(dt: float) -> void:
-	climb_t += dt
-	var t := clampf(climb_t / WALL_CLIMB_TIME, 0.0, 1.0)
-	global_position = climb_from.lerp(climb_to, smoothstep(0.0, 1.0, t)) + Vector3.UP * sin(t * PI) * 0.12
-	velocity = Vector3.ZERO
-	f_g = Vector3(0, -MASS * G, 0)
-	f_d = Vector3.ZERO
-	f_n = Vector3.ZERO
-	f_app = Vector3.ZERO
-	f_wall = Vector3.ZERO
-	f_grip = Vector3.ZERO
-	net = f_g
-	accel = Vector3.ZERO
-	grounded = false
-	if t >= 1.0:
-		climbing = false
-		global_position = climb_to
-		grounded = true
-		edge_up_t = WALL_EDGE_TIME
 
 
-## Ctrl: perch if a corner hint is in view, else a web pull at a real face, else nothing at all.
-## Returns true only when something actually started, so an empty-air press changes no state.
-func _zip_start() -> bool:
-	# One traversal at a time: drop any web so the rope cannot fight the pull.
-	web_l.release(_flat_forward(), velocity.length())
-	web_r.release(_flat_forward(), velocity.length())
-	charging = false
-	landing = false
-	if zip_node.start_perch(cam_ref, get_rid(), global_position, velocity):
-		last_event = "Zip to perch"
-		pose.lean_pitch = 0.0  # reset the swing pitch: a zip starts with no vertical rotation
-		return true
-	if zip_node.start_surface_boost(cam_ref, get_rid(), global_position, velocity):
-		last_event = "Web-zip boost"
-		pose.lean_pitch = 0.0
-		return true
-	return false  # aimed at empty air: no lunge, no web, no state change
 
 
-func _zip_tick(dt: float) -> void:
-	var r: String = zip_node.step(dt, self, MASS, Input.is_action_pressed("jump"))
-	f_g = Vector3(0, -MASS * G, 0)
-	f_d = drag(velocity)
-	f_n = Vector3.ZERO
-	f_zip = zip_node.f_zip
-	net = f_g + f_d + f_zip
-	accel = net / MASS
-	match r:
-		"perched":
-			global_position = zip_node.perch_position()
-			velocity = Vector3.ZERO
-			pose.snap_heading(atan2(zip_node.perch_outward.x, zip_node.perch_outward.z))  # face out over the drop, snapped
-			watching = true
-			grounded = true
-			last_event = "Perched"
-			last_impulse = Vector3.ZERO
-			f_zip = Vector3.ZERO
-			net = Vector3.ZERO
-			accel = Vector3.ZERO
-			return
-		"vault":
-			velocity = zip_node.arrive_vel
-			last_impulse = MASS * velocity
-			last_event = "Perch vault"
-			grounded = false
-	move_and_slide()
-	grounded = is_on_floor()
-	if not grounded:
-		landing = false
 
 
-## Perched: hold still on the edge. Any movement, jump, web or zip input ends it.
-func _watching(dt: float) -> void:
-	velocity = Vector3.ZERO
-	f_g = Vector3(0, -MASS * G, 0)
-	f_n = Vector3(0, MASS * G, 0)
-	f_app = Vector3.ZERO
-	f_d = Vector3.ZERO
-	f_zip = Vector3.ZERO
-	net = f_g + f_n
-	accel = Vector3.ZERO
-	grounded = true
-	if Input.is_action_just_pressed("jump"):
-		# Point launch off the perch: a clean forward/up hop, not a walk-off.
-		velocity = _flat_forward() * 4.0 + Vector3.UP * jump_speed() * 1.15
-		last_impulse = MASS * velocity
-		last_event = "Point launch"
-		watching = false
-	elif wish.length_squared() > 0.01:
-		watching = false
-	elif Input.is_action_just_pressed("web_left") or Input.is_action_just_pressed("web_right"):
-		watching = false
-		_web_input()
+
+
+
+
+
+
+
 
 
 func _swing_jump() -> void:
