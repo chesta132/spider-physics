@@ -142,7 +142,7 @@ func _initialize() -> void:
 		await physics_frame
 	Input.action_release("jump")
 	check("Space on a swing gives SWING JUMP (state %s)" % PC.STATE_NAMES[p.state], p.state == PC.State.SWING_JUMP)
-	check("swing jump releases the web", not p._web_on())
+	check("swing jump releases the web", not p.web_mode.is_on())
 	for i in 60:
 		await physics_frame
 

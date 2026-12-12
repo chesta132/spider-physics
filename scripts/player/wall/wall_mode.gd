@@ -22,23 +22,23 @@ func attach(player) -> void:
 
 ## Attach to a vertical face when the body is moving into it.
 func try_attach() -> void:
-	if _p.fly or _p.watching or _p.zip_node.phase != _p.zip_node.Phase.IDLE or _p._web_on():
+	if _p.fly or _p.watching or _p.zip_node.phase != _p.zip_node.Phase.IDLE or _p.web_mode.is_on():
 		return
-	if not _p.wall_node.probe(_p, _p._cam_right()):
+	if not _p.wall_node.probe(_p, _p.cam_right()):
 		return
 	if _p.wall_cd > 0.0 and _p.wall_node.normal.dot(_p.wall_cd_normal) > 0.7:
 		return  # just jumped off this face: let the launch clear it first
 	if _p.wish.dot(-_p.wall_node.normal) < 0.3:
 		return  # not heading into the wall
 	if not _p.grounded or _p.wall_node.on_lip(_p) or Vector3(_p.velocity.x, 0, _p.velocity.z).length() > WALL_ATTACH_SPEED:
-		_p.wall_node.attach(_p, _p._cam_right(), _p.sprint)
+		_p.wall_node.attach(_p, _p.cam_right(), _p.sprint)
 		_p.last_event = "Wall attach"
 
 
 ## On the wall: crawl/run, wall jump, and the two edge handoffs.
 func tick(dt: float) -> void:
 	var inp := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var cr: Vector3 = _p._cam_right()
+	var cr: Vector3 = _p.cam_right()
 	var r: String = _p.wall_node.step(dt, _p, inp, _p.MASS, Input.is_action_just_pressed("jump"), _p.sprint, cr)
 	_p.f_g = Vector3(0, -_p.MASS * _p.G, 0)
 	_p.f_d = _p.drag(_p.velocity)

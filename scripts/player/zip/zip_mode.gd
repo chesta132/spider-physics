@@ -14,8 +14,8 @@ func attach(player) -> void:
 ## Returns true only when something actually started, so an empty-air press changes no state.
 func start() -> bool:
 	# One traversal at a time: drop any web so the rope cannot fight the pull.
-	_p.web_l.release(_p._flat_forward(), _p.velocity.length())
-	_p.web_r.release(_p._flat_forward(), _p.velocity.length())
+	_p.web_l.release(_p.flat_forward(), _p.velocity.length())
+	_p.web_r.release(_p.flat_forward(), _p.velocity.length())
 	_p.charging = false
 	_p.landing = false
 	if _p.zip_node.start_perch(_p.cam_ref, _p.get_rid(), _p.global_position, _p.velocity):
@@ -74,7 +74,7 @@ func perch_tick(dt: float) -> void:
 	_p.grounded = true
 	if Input.is_action_just_pressed("jump"):
 		# Point launch off the perch: a clean forward/up hop, not a walk-off.
-		_p.velocity = _p._flat_forward() * 4.0 + Vector3.UP * _p.jump_speed() * 1.15
+		_p.velocity = _p.flat_forward() * 4.0 + Vector3.UP * _p.jump_speed() * 1.15
 		_p.last_impulse = _p.MASS * _p.velocity
 		_p.last_event = "Point launch"
 		_p.watching = false
@@ -82,4 +82,4 @@ func perch_tick(dt: float) -> void:
 		_p.watching = false
 	elif Input.is_action_just_pressed("web_left") or Input.is_action_just_pressed("web_right"):
 		_p.watching = false
-		_p._web_input()
+		_p.web_mode.read_input()

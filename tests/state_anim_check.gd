@@ -77,7 +77,7 @@ func _initialize() -> void:
 	for pair in [[PC.State.CHARGE, "moves/charge"], [PC.State.SUPER, "moves/super_jump"],
 			[PC.State.DIVE, "moves/dive"], [PC.State.FAST_DIVE, "moves/fast_dive"],
 			[PC.State.FLY, "moves/dev_fly"], [PC.State.WATCHING, "moves/watching"]]:
-		p.animator.play_clip(pair[0], p._web_count())
+		p.animator.play_clip(pair[0], p.web_mode.count())
 		check("state %s plays %s (%s)" % [p.STATE_NAMES[pair[0]], pair[1], ap.current_animation],
 			ap.current_animation == pair[1])
 		check("%s is held at 1x playback" % pair[1], ap.speed_scale > 0.0)

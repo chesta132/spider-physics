@@ -17,6 +17,7 @@ const PlayerAnimator := preload("res://scripts/player/visual/animator.gd")
 const BodyPose := preload("res://scripts/player/visual/body_pose.gd")
 const WallMode := preload("res://scripts/player/wall/wall_mode.gd")
 const ZipMode := preload("res://scripts/player/zip/zip_mode.gd")
+const WebMode := preload("res://scripts/player/web/web_mode.gd")
 
 const PlayerState := preload("res://scripts/player/state/player_state.gd")
 const State = PlayerState.State  # aliases, so callers keep writing PC.State.IDLE
@@ -43,8 +44,6 @@ const DIVE_STEER := 3.0      # m/s^2, normal dive steering
 const DIVE_STEER_FAST := 1.0 # m/s^2, fast dive steering
 const LAND_DROP := 3.0       # m, a fall this far below the air peak counts as a heavy landing
 const SWING_VY := 1.5        # m/s, |velocity.y| above this splits the swing into up/down states
-const SWING_JUMP_UP := 6.0   # m/s, upward kick of a jump taken out of a swing
-const SWING_JUMP_FWD := 3.0  # m/s, forward kick of a swing jump
 const FLY_SPEED := 14.0      # m/s, dev noclip only
 
 var state := State.IDLE
@@ -87,6 +86,7 @@ var animator := PlayerAnimator.new()
 var pose := BodyPose.new()
 var wall_mode := WallMode.new()
 var zip_mode := ZipMode.new()
+var web_mode := WebMode.new()
 var _audio := PlayerAudio.new()
 var _crack := LandingCrack.new()
 
@@ -106,6 +106,7 @@ func _ready() -> void:
 	pose.attach(self, visual, model, wall_node, web_l, web_r, zip_node)
 	wall_mode.attach(self)
 	zip_mode.attach(self)
+	web_mode.attach(self)
 	state_label.visible = OS.is_debug_build()
 	web_l.side = -1.0
 	web_r.side = 1.0
@@ -147,7 +148,7 @@ func _physics_process(dt: float) -> void:
 		_walk(dt)
 	_set_state(_refine_state(state_for(fly, grounded, velocity.y, wish.length_squared() > 0.01, sprint)))
 	pose.update_turn(dt, state)
-	pose.update_lean(dt, _web_on())
+	pose.update_lean(dt, web_mode.is_on())
 	animator.update_speed(state, velocity, wall_node.wall_vel.length(), WALK_SPEED)
 	_crack.update(dt, state == State.LAND)
 	var airborne: bool = not grounded and not fly and not watching and not climbing and not wall_node.active()
@@ -166,7 +167,7 @@ func _walk(dt: float) -> void:
 	if wish.length_squared() > 0.01 or Input.is_action_just_pressed("jump"):
 		landing = false
 
-	_web_input()
+	web_mode.read_input()
 	var want := wish * (RUN_SPEED if sprint else WALK_SPEED)
 	diving = not grounded and velocity.y < 0.0 and air_peak - global_position.y >= DIVE_DROP
 	fast = diving and Input.is_action_pressed("fast_dive")
@@ -190,8 +191,8 @@ func _walk(dt: float) -> void:
 		_launch()
 
 	# Swing jump: Space while a web holds you launches off the arc, with its own state.
-	if Input.is_action_just_pressed("jump") and not grounded and _web_on():
-		_swing_jump()
+	if Input.is_action_just_pressed("jump") and not grounded and web_mode.is_on():
+		web_mode.swing_jump()
 
 	if charging:
 		want = Vector3.ZERO  # crouch-charge: brake horizontally, WASD only sets the launch direction
@@ -202,12 +203,12 @@ func _walk(dt: float) -> void:
 	else:
 		f_n = Vector3.ZERO
 		var steer := DIVE_STEER_FAST if fast else (DIVE_STEER if diving else AIR_ACCEL)
-		f_app = Vector3.ZERO if _web_on() else wish * steer * MASS  # the rope owns the motion while swinging
+		f_app = Vector3.ZERO if web_mode.is_on() else wish * steer * MASS  # the rope owns the motion while swinging
 	f_d = drag(velocity, DRAG_K_FAST if fast else DRAG_K)
 	net = f_g + f_n + f_app + f_d
 	accel = net / MASS
 	velocity += accel * dt
-	velocity += _web_step(dt)
+	velocity += web_mode.step(dt)
 	if not grounded:
 		drag_loss += -f_d.dot(velocity) * dt
 	var pre_vy := velocity.y
@@ -228,71 +229,17 @@ func _walk(dt: float) -> void:
 	wall_mode.try_attach()
 
 
-func _web_on() -> bool:
-	return _web_count() > 0
-
-
-## Live webs: 1 or 2. Picks the one-web or two-web variant of the swing clips.
-func _web_count() -> int:
-	var n := 0
-	if web_l.phase != web_l.Phase.IDLE:
-		n += 1
-	if web_r.phase != web_r.Phase.IDLE:
-		n += 1
-	return n
-
-
-func _web_input() -> void:
-	var fwd := _flat_forward()
-	if Input.is_action_just_pressed("web_left") and web_l.phase == web_l.Phase.IDLE:
-		web_l.fire(cam_ref, get_rid())
-	if Input.is_action_just_pressed("web_right") and web_r.phase == web_r.Phase.IDLE:
-		web_r.fire(cam_ref, get_rid())
-	if Input.is_action_just_released("web_left"):
-		_launch_web(web_l, fwd)
-	if Input.is_action_just_released("web_right"):
-		_launch_web(web_r, fwd)
-
-
-func _launch_web(w, fwd: Vector3) -> void:
-	var kick: Vector3 = w.release(fwd, velocity.length())
-	if kick != Vector3.ZERO:
-		velocity += kick
-		if velocity.y > 0.0:
-			swing_launch = true  # released on the up-swing: a swing launch
-
-
-func _web_step(dt: float) -> Vector3:
-	var fwd := _flat_forward()  # swing drive uses camera yaw only; pitch must not push the body into the floor
-	var dv: Vector3 = web_l.step(dt, MASS, velocity, fwd, wish, grounded)
-	dv += web_r.step(dt, MASS, velocity, fwd, wish, grounded)
-	return dv
-
-
-func _cam_right() -> Vector3:
+func cam_right() -> Vector3:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return Vector3.RIGHT
 	return cam.global_transform.basis.x
 
 
-func _flat_forward() -> Vector3:
+func flat_forward() -> Vector3:
 	var f := -cam_ref.global_transform.basis.z
 	f.y = 0.0
 	return f.normalized() if f.length_squared() > 0.001 else Vector3.FORWARD
-
-
-func _swing_jump() -> void:
-	var fwd := _flat_forward()
-	web_l.release(fwd, velocity.length())
-	web_r.release(fwd, velocity.length())
-	var kick := Vector3.UP * SWING_JUMP_UP + fwd * SWING_JUMP_FWD
-	velocity += kick
-	swing_launch = true
-	last_impulse = MASS * kick
-	last_event = "Swing jump"
-	charging = false
-	holding = false
 
 
 func _launch() -> void:
@@ -340,7 +287,7 @@ func _refine_state(s: State) -> State:
 		return State.WALL_RUN if wall_node.phase == wall_node.Phase.RUN else State.WALL_CRAWL
 	if wall_jump_t > 0.0 and not grounded and velocity.y > 0.0:
 		return State.WALL_JUMP
-	if not grounded and _web_on():
+	if not grounded and web_mode.is_on():
 		# Swing sub-states for future up/down animations. Dead zone holds the last one: no flicker.
 		if velocity.y > SWING_VY:
 			return State.SWING_UP
@@ -388,7 +335,7 @@ func _set_state(s: State) -> void:
 		label += "  [" + bar + "]"
 	state = s
 	state_label.text = label
-	if not animator.show_state(s, _web_count()):
+	if not animator.show_state(s, web_mode.count()):
 		return
 	state_label.modulate = STATE_COLORS[s]
 	var body := visual.get_node_or_null("Body") as MeshInstance3D  # absent with a real model
