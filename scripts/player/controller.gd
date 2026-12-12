@@ -14,6 +14,7 @@ extends CharacterBody3D
 const PlayerAudio := preload("res://scripts/player/fx/audio.gd")
 const LandingCrack := preload("res://scripts/player/fx/landing_crack.gd")
 const PlayerAnimator := preload("res://scripts/player/visual/animator.gd")
+const BodyPose := preload("res://scripts/player/visual/body_pose.gd")
 
 const PlayerState := preload("res://scripts/player/state/player_state.gd")
 const State = PlayerState.State  # aliases, so callers keep writing PC.State.IDLE
@@ -39,7 +40,6 @@ const DIVE_DROP := 2.0       # m below the air peak before a dive begins
 const DIVE_STEER := 3.0      # m/s^2, normal dive steering
 const DIVE_STEER_FAST := 1.0 # m/s^2, fast dive steering
 const LAND_DROP := 3.0       # m, a fall this far below the air peak counts as a heavy landing
-const TURN_RATE := 12.0      # 1/s, visual turn smoothing
 const SWING_VY := 1.5        # m/s, |velocity.y| above this splits the swing into up/down states
 const SWING_JUMP_UP := 6.0   # m/s, upward kick of a jump taken out of a swing
 const SWING_JUMP_FWD := 3.0  # m/s, forward kick of a swing jump
@@ -47,17 +47,9 @@ const WALL_JUMP_TIME := 0.5   # s, how long a wall jump keeps the WALL JUMP stat
 const WALL_EDGE_TIME := 0.3   # s, edge transition window (climb over / step down)
 const WALL_CLIMB_TIME := 0.3  # s, smooth climb from the wall face onto the roof
 const WALL_REATTACH_CD := 0.12  # s, no re-grabbing the wall just jumped off
-const WALL_TURN_RATE := 14.0  # 1/s, visual turn while on a wall (smooth around corners)
 const WALL_ATTACH_SPEED := 3.0  # m/s, grounded attach needs at least this much horizontal speed
 const FLY_SPEED := 14.0      # m/s, dev noclip only
-const LEAN_SWING_PITCH := 55.0  # deg, biggest torso pitch while swinging, tipped forward (down-swing) or back (up-swing)
-const LEAN_BANK := 25.0      # deg, biggest roll into the swing arc
-const LEAN_IN := 6.0         # 1/s, blend into the web lean
-const LEAN_OUT := 4.0        # 1/s, blend back upright
-const LEAN_PIVOT := 0.95     # m, the body leans around the hips, not the feet
 const WALL_FACE_TIME := 0.18 # s, blend between the upright body and the wall frame
-const WALL_HUG := 0.20       # m, clearance kept between the body and the face it is on
-const WALL_CRAWL_PIVOT := 0.75  # m, the crawl pivots around the hips; the run around the feet
 
 var state := State.IDLE
 var grounded := false
@@ -97,14 +89,9 @@ var diving := false
 var fast := false
 var air_peak := 0.0          # m, highest point since leaving the ground
 var drag_loss := 0.0         # J, energy removed by air drag since takeoff
-var lean_pitch := 0.0        # rad, cosmetic torso pitch toward the web (0 = upright)
-var lean_roll := 0.0         # rad, cosmetic bank into the swing arc
-var heading := 0.0           # rad, Visual yaw: local +Z faces the way the body is pointed
-var wall_fwd := Vector3.FORWARD  # unit, last direction of travel along the face
-var wall_pivot := 0.0        # m, body-space height the wall frame turns around
-var wall_hug := 0.0          # m, how far the model is pulled toward the face
 
 var animator := PlayerAnimator.new()
+var pose := BodyPose.new()
 var _audio := PlayerAudio.new()
 var _crack := LandingCrack.new()
 
@@ -121,6 +108,7 @@ var _crack := LandingCrack.new()
 
 func _ready() -> void:
 	animator.attach(anim)
+	pose.attach(self, visual, model, wall_node, web_l, web_r, zip_node)
 	state_label.visible = OS.is_debug_build()
 	web_l.side = -1.0
 	web_r.side = 1.0
@@ -161,8 +149,8 @@ func _physics_process(dt: float) -> void:
 	else:
 		_walk(dt)
 	_set_state(_refine_state(state_for(fly, grounded, velocity.y, wish.length_squared() > 0.01, sprint)))
-	_turn_visual(dt)
-	_web_lean(dt)
+	pose.update_turn(dt, state)
+	pose.update_lean(dt, _web_on())
 	animator.update_speed(state, velocity, wall_node.wall_vel.length(), WALK_SPEED)
 	_crack.update(dt, state == State.LAND)
 	var airborne: bool = not grounded and not fly and not watching and not climbing and not wall_node.active()
@@ -435,11 +423,11 @@ func _zip_start() -> bool:
 	landing = false
 	if zip_node.start_perch(cam_ref, get_rid(), global_position, velocity):
 		last_event = "Zip to perch"
-		lean_pitch = 0.0  # reset the swing pitch: a zip starts with no vertical rotation
+		pose.lean_pitch = 0.0  # reset the swing pitch: a zip starts with no vertical rotation
 		return true
 	if zip_node.start_surface_boost(cam_ref, get_rid(), global_position, velocity):
 		last_event = "Web-zip boost"
-		lean_pitch = 0.0
+		pose.lean_pitch = 0.0
 		return true
 	return false  # aimed at empty air: no lunge, no web, no state change
 
@@ -456,8 +444,7 @@ func _zip_tick(dt: float) -> void:
 		"perched":
 			global_position = zip_node.perch_position()
 			velocity = Vector3.ZERO
-			heading = atan2(zip_node.perch_outward.x, zip_node.perch_outward.z)  # face out over the drop
-			visual.transform = Transform3D(Basis(Vector3.UP, heading), Vector3.ZERO)  # scripted arrival: snap
+			pose.snap_heading(atan2(zip_node.perch_outward.x, zip_node.perch_outward.z))  # face out over the drop, snapped
 			watching = true
 			grounded = true
 			last_event = "Perched"
@@ -595,113 +582,6 @@ func _fly(dt: float) -> void:
 	net = Vector3.ZERO
 	accel = Vector3.ZERO
 	grounded = false
-
-
-func _turn_visual(dt: float) -> void:
-	var on: bool = wall_node.active()
-	var h := Vector3(velocity.x, 0, velocity.z)
-	if on:
-		# Where the body points once it lets go: into the face it is on, whatever the speed.
-		heading = atan2(-wall_node.normal.x, -wall_node.normal.z)
-	elif h.length() >= 0.3:
-		heading = lerp_angle(heading, atan2(h.x, h.z), clampf(TURN_RATE * dt, 0.0, 1.0))
-	var want := Basis(Vector3.UP, heading)  # Visual local +Z faces the direction of travel
-	if on:
-		want = _wall_frame()
-	elif state == State.FLY:
-		# Dev-fly glide: pitch the upright body onto its velocity.
-		want = want * Basis(Vector3.RIGHT, _air_pitch())
-	var k := clampf((WALL_TURN_RATE if on else TURN_RATE) * dt, 0.0, 1.0)
-	# Pivot and hug ramp with the same k as the rotation, so grabbing or leaving a face is one move.
-	wall_pivot = lerpf(wall_pivot, WALL_CRAWL_PIVOT if wall_node.phase == wall_node.Phase.CRAWL else 0.0, k)
-	wall_hug = lerpf(wall_hug, wall_node.rest_gap - WALL_HUG if on else 0.0, k)
-	var pivot := Vector3(0.0, wall_pivot, 0.0)
-	# Turn and stick as one transform: interpolating the offset with the rotation keeps the body
-	# flush through a corner at any angle, instead of taking the new face's normal for its position
-	# while it is still turned to the old face (which reads as a tilt with a gap at the wall).
-	var want_t := Transform3D(want, pivot - want * pivot - wall_node.normal * wall_hug)
-	visual.transform = visual.transform.interpolate_with(want_t, k)
-
-
-## Head-leads-travel pitch for the dive and dev-fly states: the model's up axis is aimed at the
-## velocity, so a dive points where he falls and a glide points where he flies. 0 when still.
-func _air_pitch() -> float:
-	var run := Vector3(velocity.x, 0.0, velocity.z).length()
-	if run < 0.01 and absf(velocity.y) < 0.01:
-		return 0.0
-	return atan2(run, velocity.y)
-
-
-## Body frame on the face, built from the live normal so a slanted or tilted face tilts the body
-## with it. RUN stands on the face: the body's up is the normal, so its "down" is into the surface
-## and the feet stay planted; the chest follows travel along the face. CRAWL clings chest-first:
-## the body's +Z is the inward normal and its up runs along the face.
-func _wall_frame() -> Basis:
-	var n: Vector3 = wall_node.normal
-	var hv: Vector3 = wall_node.wall_vel - n * wall_node.wall_vel.dot(n)
-	if hv.length() > 0.5:
-		wall_fwd = hv.normalized()
-	var face: Vector3 = wall_fwd - n * wall_fwd.dot(n)
-	if face.length_squared() < 0.01:
-		face = Vector3.UP - n * n.y
-	face = face.normalized()
-	if wall_node.phase == wall_node.Phase.CRAWL:
-		var along: Vector3 = Vector3.UP - n * n.y
-		if along.length_squared() < 0.01:
-			along = face
-		along = along.normalized()
-		return Basis(along.cross(-n), along, -n)
-	return Basis(n.cross(face), n, face)
-
-
-## Cosmetic only: lean the body along the live web. On a swing it pitches with the rope (forward on
-## the way down, back on the way up) and banks into the arc; on a zip the vertical pitch is reset.
-## Physics never reads it.
-func _web_lean(dt: float) -> void:
-	if model == null:
-		return
-	var to := _web_aim()
-	var on := to.length_squared() > 0.04
-	var want_pitch := 0.0
-	var want_roll := 0.0
-	if on:
-		to = to.normalized()
-		var vb := visual.global_transform.basis  # yaw only: +Z is the direction of travel
-		var fwd := to.dot(vb.z)
-		var lat := to.dot(vb.x)
-		if _web_on():
-			# The body hangs along the rope: its up axis points at the anchor. Anchor ahead (swinging
-			# down) tips the head forward so the chest faces down; anchor behind (swinging up) tips it
-			# back so the chest faces up. Pitch follows the arc up and down, not just yaw and bank.
-			want_pitch = clampf(atan2(fwd, maxf(to.y, 0.05)), -deg_to_rad(LEAN_SWING_PITCH), deg_to_rad(LEAN_SWING_PITCH))
-		# else: a zip keeps no vertical lean (want_pitch stays 0); only the bank applies
-		want_roll = -clampf(atan2(lat, maxf(absf(fwd), 0.15)), -deg_to_rad(LEAN_BANK), deg_to_rad(LEAN_BANK))
-	var k := 1.0 - exp(-(LEAN_IN if on else LEAN_OUT) * dt)
-	lean_pitch = lerpf(lean_pitch, want_pitch, k)
-	lean_roll = lerpf(lean_roll, want_roll, k)
-	if absf(lean_pitch) < 0.002 and absf(lean_roll) < 0.002:
-		model.transform = Transform3D.IDENTITY  # exactly upright when no web is up
-		return
-	var b := Basis.from_euler(Vector3(lean_pitch, 0.0, lean_roll))
-	var pivot := Vector3(0.0, LEAN_PIVOT, 0.0)
-	model.transform = Transform3D(b, pivot - b * pivot)
-
-
-## Body -> live web anchor (both hands averaged), or the zip target; zero when neither is up.
-func _web_aim() -> Vector3:
-	var sum := Vector3.ZERO
-	var n := 0
-	if web_l.phase != web_l.Phase.IDLE:
-		sum += web_l.anchor - global_position
-		n += 1
-	if web_r.phase != web_r.Phase.IDLE:
-		sum += web_r.anchor - global_position
-		n += 1
-	if n > 0:
-		return sum / float(n)
-	if zip_node.phase != zip_node.Phase.IDLE:
-		return zip_node.target - global_position
-	return Vector3.ZERO
 
 
 func _set_state(s: State) -> void:

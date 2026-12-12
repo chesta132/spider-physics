@@ -84,11 +84,11 @@ func _initialize() -> void:
 
 	# 4. The dive and the glide pitch the body onto its velocity; a still body stays upright.
 	p.velocity = Vector3(0.0, -12.0, 0.0)
-	check("straight-down dive pitches the head down (%.0f deg)" % rad_to_deg(p._air_pitch()), absf(absf(rad_to_deg(p._air_pitch())) - 180.0) < 1.0)
+	check("straight-down dive pitches the head down (%.0f deg)" % rad_to_deg(p.pose.air_pitch()), absf(absf(rad_to_deg(p.pose.air_pitch())) - 180.0) < 1.0)
 	p.velocity = Vector3(0.0, 0.0, 12.0)
-	check("level flight points the head forward (%.0f deg)" % rad_to_deg(p._air_pitch()), absf(rad_to_deg(p._air_pitch()) - 90.0) < 1.0)
+	check("level flight points the head forward (%.0f deg)" % rad_to_deg(p.pose.air_pitch()), absf(rad_to_deg(p.pose.air_pitch()) - 90.0) < 1.0)
 	p.velocity = Vector3.ZERO
-	check("hovering stays upright", p._air_pitch() == 0.0)
+	check("hovering stays upright", p.pose.air_pitch() == 0.0)
 
 	print("RESULT: ", "ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	quit(1 if fails else 0)

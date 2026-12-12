@@ -197,7 +197,7 @@ func _initialize() -> void:
 	wall.phase = wall.Phase.RUN
 	wall.normal = Vector3(-0.94, 0.34, 0.0).normalized()  # 20 deg off vertical
 	wall.wall_vel = Vector3(0, 6.0, 0)
-	var tilted: Basis = p._wall_frame()
+	var tilted: Basis = p.pose.wall_frame()
 	check("slanted face: body's down is the face normal (dot %.3f)" % tilted.y.dot(wall.normal), tilted.y.dot(wall.normal) > 0.999)
 	check("slanted face: frame stays orthonormal (x.y %.3f, |y| %.3f)" % [tilted.x.dot(tilted.y), tilted.y.length()],
 		absf(tilted.x.dot(tilted.y)) < 0.001 and absf(tilted.y.length() - 1.0) < 0.001)

@@ -104,8 +104,8 @@ func _initialize() -> void:
 	# 4. Lean: pitched along the rope (forward or back with the arc), banked by the side it is on.
 	var lean_pitch: float = model.rotation.x
 	var lean_roll: float = model.rotation.z
-	check("model follows the lean state (%.2f vs %.2f deg)" % [rad_to_deg(lean_pitch), rad_to_deg(p.lean_pitch)],
-		absf(lean_pitch - p.lean_pitch) < 0.01)
+	check("model follows the lean state (%.2f vs %.2f deg)" % [rad_to_deg(lean_pitch), rad_to_deg(p.pose.lean_pitch)],
+		absf(lean_pitch - p.pose.lean_pitch) < 0.01)
 	check("body is still leaning mid-swing (%.1f deg)" % rad_to_deg(lean_pitch), absf(lean_pitch) > deg_to_rad(2.0))
 	check("lean stays inside the bank limit (%.1f deg)" % rad_to_deg(lean_roll), absf(lean_roll) <= deg_to_rad(25.5))
 	check("lean pivots at the hips, not the feet (model y %.2f)" % model.position.y, absf(model.position.y) < 0.6)
