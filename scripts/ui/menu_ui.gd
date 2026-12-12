@@ -160,21 +160,41 @@ func _make_link(label: Label, url: String) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			OS.shell_open(url))
 
+## Modal panel: a dimmed overlay with a bevelled popup holding a heading, an optional hint, one line
+## per entry of `rows_data` ([key, action] or [key, action, url]) and a close button.
 func show_panel(heading_text: String, hint_text: String, rows_data: Array, close_text := "CLOSE  (ESC)") -> void:
 	_close_panel()
+	var overlay := _make_overlay()
+	panel_overlay = overlay
+	add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	var column := _make_popup(center)
+	column.add_child(_make_label(heading_text, font_bold, 40, TEXT_DARK, true))
+	if not hint_text.is_empty():
+		column.add_child(_make_label(hint_text, font, 16, Color(0.32, 0.32, 0.38), true))
+	column.add_child(_make_rows(rows_data))
+	var close := Button.new()
+	close.text = close_text
+	close.custom_minimum_size.y = 52
+	_style_button(close, 24)
+	close.pressed.connect(_close_panel)
+	column.add_child(close)
+
+
+func _make_overlay() -> ColorRect:
 	var overlay := ColorRect.new()
 	overlay.color = Color(0, 0, 0, 0.62)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	panel_overlay = overlay
-	add_child(overlay)
+	return overlay
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(center)
 
+## Adds the bevelled popup under `parent` and returns the column that the panel's content goes into.
+func _make_popup(parent: Control) -> VBoxContainer:
 	var popup := PanelContainer.new()
 	popup.name = "HelpPopup"
 	popup.custom_minimum_size = Vector2(560, 0)
@@ -185,26 +205,15 @@ func show_panel(heading_text: String, hint_text: String, rows_data: Array, close
 	panel.content_margin_top = 26
 	panel.content_margin_bottom = 26
 	popup.add_theme_stylebox_override("panel", panel)
-	center.add_child(popup)
-
+	parent.add_child(popup)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	popup.add_child(column)
-	var heading := Label.new()
-	heading.text = heading_text
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_override("font", font_bold)
-	heading.add_theme_font_size_override("font_size", 40)
-	heading.add_theme_color_override("font_color", TEXT_DARK)
-	column.add_child(heading)
-	if not hint_text.is_empty():
-		var hint := Label.new()
-		hint.text = hint_text
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hint.add_theme_font_override("font", font)
-		hint.add_theme_font_size_override("font_size", 16)
-		hint.add_theme_color_override("font_color", Color(0.32, 0.32, 0.38))
-		column.add_child(hint)
+	return column
+
+
+## The dark inset box with one line per row: a bold yellow key, then its action text.
+func _make_rows(rows_data: Array) -> PanelContainer:
 	var rows := PanelContainer.new()
 	rows.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var inset := _bevel(Color(0.30, 0.30, 0.33), Color(0.22, 0.22, 0.25), Color(0.42, 0.42, 0.46), Color(0.07, 0.07, 0.09))
@@ -213,35 +222,33 @@ func show_panel(heading_text: String, hint_text: String, rows_data: Array, close
 	inset.content_margin_top = 16
 	inset.content_margin_bottom = 16
 	rows.add_theme_stylebox_override("panel", inset)
-	column.add_child(rows)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 6)
 	rows.add_child(list)
 	for row in rows_data:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 20)
-		var key := Label.new()
-		key.text = row[0]
+		var key := _make_label(row[0], font_bold, 16, Color(1.0, 1.0, 0.45), false)
 		key.custom_minimum_size.x = 190
-		key.add_theme_font_override("font", font_bold)
-		key.add_theme_font_size_override("font_size", 16)
-		key.add_theme_color_override("font_color", Color(1.0, 1.0, 0.45))
 		line.add_child(key)
-		var action := Label.new()
-		action.text = row[1]
-		action.add_theme_font_override("font", font)
-		action.add_theme_font_size_override("font_size", 16)
-		action.add_theme_color_override("font_color", Color(0.92, 0.92, 0.95))
+		var action := _make_label(row[1], font, 16, Color(0.92, 0.92, 0.95), false)
 		if row.size() > 2:
 			_make_link(action, row[2])
 		line.add_child(action)
 		list.add_child(line)
-	var close := Button.new()
-	close.text = close_text
-	close.custom_minimum_size.y = 52
-	_style_button(close, 24)
-	close.pressed.connect(_close_panel)
-	column.add_child(close)
+	return rows
+
+
+func _make_label(text: String, label_font: Font, size: int, color: Color, centered: bool) -> Label:
+	var label := Label.new()
+	label.text = text
+	if centered:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", label_font)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
 
 func _close_panel() -> void:
 	if panel_overlay and is_instance_valid(panel_overlay):
