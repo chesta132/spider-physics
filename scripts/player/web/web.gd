@@ -21,7 +21,10 @@ const PREF_DIST := 12.0                 # m, ideal rope length
 const MAX_REACH := 30.0                 # m, longer hits lose hard
 const ATTACH_FWD := 7.0                 # m/s, forward momentum the web hands you when it bites
 const REEL_RATE := 12.0                 # m/s, rope shortens right after the web bites: the yank that lifts a ground shot
-const REEL_TIME := 0.35                 # s, how long the attach reel lasts
+const REEL_TIME := 0.35                 # s, how long the plain attach reel lasts
+const REEL_MAX_TIME := 1.2              # s, longest reel, when the rope has to come in a long way to clear the ground
+const MIN_ROPE := 4.0                   # m, the reel never takes the rope shorter than this
+const GROUND_CLEARANCE := 1.5           # m, lowest the swing circle may dip above the ground under the anchor
 const SWING_ASSIST := 8.0               # m/s^2, tangential push toward camera forward
 const SWING_EXTRA_G := 2.5             # m/s^2, extra downward pull while swinging: heavier, less floaty
 const PUMP := 5.0                       # m/s^2, tangential push from held WASD
@@ -46,6 +49,8 @@ var length := 0.0                       # m, fixed arc radius while swinging
 var shoot_from := Vector3.ZERO
 var shoot_t := 0.0
 var reel_t := 0.0                       # s, attach reel time left
+var reel_target := 0.0                  # m, rope length the reel stops at
+var arc_floor_y := -INF                 # m, ground height under the anchor, measured when the shot is fired
 var tip := Vector3.ZERO
 var toward := Vector3.ZERO              # unit vector from body to anchor
 var last_tension := 0.0                 # N
@@ -144,12 +149,39 @@ func fire(cam: Camera3D, body_rid: RID) -> bool:
 	if best_sc == -1e9:
 		return false
 	anchor = best
+	arc_floor_y = _floor_under_anchor(best, origin, body_rid)
 	shoot_from = _hands.point(side)  # line leaves the hand, not the body centre
 	tip = shoot_from
 	shoot_t = 0.0
 	phase = Phase.SHOOT
 	fire_sfx()
 	return true
+
+
+## Ground height under the bottom of the swing circle, which is straight under the anchor. The probe
+## starts 2.5 m below the anchor and 1.5 m out toward the player, so an anchor on a wall face and one
+## on a roof top both see the street, not the roof they sit on. -INF when there is no ground.
+func _floor_under_anchor(point: Vector3, from: Vector3, body_rid: RID) -> float:
+	var out := Vector3(from.x - point.x, 0.0, from.z - point.z)
+	var probe := point + Vector3.DOWN * 2.5
+	if out.length_squared() > 0.01:
+		probe += out.normalized() * 1.5
+	var q := Layers.ray(probe, probe + Vector3.DOWN * 300.0)
+	q.exclude = [body_rid]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return -INF
+	var floor_point: Vector3 = hit["position"]
+	return floor_point.y
+
+
+## How short the reel takes a rope of length `rope`: the plain yank (REEL_RATE for REEL_TIME), or
+## shorter when the swing circle would otherwise dip under the ground below the anchor. A rope longer
+## than the anchor is high leaves no arc to swing on. Never below MIN_ROPE, never longer than `rope`.
+func reel_target_for(rope: float) -> float:
+	var yank := rope - REEL_RATE * REEL_TIME
+	var clear := anchor.y - arc_floor_y - GROUND_CLEARANCE
+	return clampf(minf(yank, clear), minf(MIN_ROPE, rope), rope)
 
 
 static func fire_sfx():
@@ -203,7 +235,9 @@ func step(dt: float, mass: float, vel: Vector3, cam_fwd: Vector3, wish: Vector3,
 		if f >= 1.0:
 			phase = Phase.ROPE
 			length = global_position.distance_to(anchor)
-			reel_t = REEL_TIME  # the yank: rope shortens briefly, the projection pulls the body up the arc
+			reel_target = reel_target_for(length)
+			# The yank: the rope shortens to reel_target, and the projection pulls the body up the arc.
+			reel_t = minf((length - reel_target) / REEL_RATE, REEL_MAX_TIME)
 			return cam_fwd * ATTACH_FWD  # and it hands you forward speed, so the arc carries you through
 		return Vector3.ZERO
 	if phase != Phase.ROPE:
@@ -215,7 +249,7 @@ func step(dt: float, mass: float, vel: Vector3, cam_fwd: Vector3, wish: Vector3,
 	toward = d / dist
 	if reel_t > 0.0:
 		reel_t -= dt
-		length = maxf(length - REEL_RATE * dt, 4.0)  # reel in for a moment, then hold a fixed swing length
+		length = maxf(length - REEL_RATE * dt, reel_target)  # reel in for a moment, then hold a fixed swing length
 	var radial := vel.dot(toward)           # + toward the anchor, - away from it
 	var v_tan := vel - toward * radial
 	last_radius = dist

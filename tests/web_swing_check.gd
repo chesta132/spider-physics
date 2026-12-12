@@ -146,5 +146,19 @@ func _initialize() -> void:
 	for i in 60:
 		await physics_frame
 
+	# 9. Reel target: the plain yank when the arc already clears the ground, a deeper reel when it would not.
+	wl.anchor = Vector3(0, 15, -30)
+	wl.arc_floor_y = 0.0
+	var deep: float = wl.reel_target_for(33.0)
+	check("a low far anchor reels the rope in until the arc clears the ground (%.1f m, expected 13.5)" % deep, absf(deep - 13.5) < 0.01)
+	wl.anchor = Vector3(0, 40, -30)
+	var plain: float = wl.reel_target_for(33.0)
+	check("a high anchor keeps the plain yank (%.1f m, expected %.1f)" % [plain, 33.0 - wl.REEL_RATE * wl.REEL_TIME], absf(plain - (33.0 - wl.REEL_RATE * wl.REEL_TIME)) < 0.01)
+	wl.arc_floor_y = -INF
+	check("no ground below leaves the plain yank (%.1f m)" % wl.reel_target_for(33.0), absf(wl.reel_target_for(33.0) - plain) < 0.01)
+	wl.anchor = Vector3(0, 2.0, -30)
+	wl.arc_floor_y = 0.0
+	check("the reel never takes the rope under MIN_ROPE (%.1f m)" % wl.reel_target_for(33.0), wl.reel_target_for(33.0) == wl.MIN_ROPE)
+
 	print("RESULT: ", "ALL PASS" if fails == 0 else "%d FAIL" % fails)
 	quit(1 if fails else 0)
