@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot --headless -s tools/setup_input.gd
 
 func _initialize() -> void:
-	# Step 1 actions
+	# Movement and camera actions
 	_key("move_forward", KEY_W)
 	_key("move_back", KEY_S)
 	_key("move_left", KEY_A)
@@ -17,7 +17,7 @@ func _initialize() -> void:
 	# Registered for later steps, not implemented yet
 	_mouse("web_left", MOUSE_BUTTON_LEFT)
 	_mouse("web_right", MOUSE_BUTTON_RIGHT)
-	_key("zip", KEY_CTRL)  # Step 4: zip to point / perch (Ctrl)
+	_key("zip", KEY_CTRL)  # zip to point / perch (Ctrl)
 	_key("super_jump", KEY_SPACE)
 	_key("fast_dive", KEY_SHIFT)
 	_key("wall_detach", KEY_SPACE)
