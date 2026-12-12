@@ -1,7 +1,7 @@
 extends RefCounted
 ## Sound for the player: the touchdown thud and the wind bed. Cosmetic only, nothing reads it.
 
-const Sound := preload("res://scripts/sound.gd")
+const Sound := preload("res://scripts/core/sound.gd")
 
 const LAND_SOUND = preload("res://assets/sounds/landing.mp3")
 const WIND_SOUND = preload("res://assets/sounds/wind.ogg")

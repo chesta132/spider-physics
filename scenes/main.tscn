@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
-[ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
+[ext_resource type="Script" path="res://scripts/game/main.gd" id="2_main"]
 [ext_resource type="PackedScene" path="res://scenes/map_city.tscn" id="3_map"]
 
 [sub_resource type="Environment" id="env"]

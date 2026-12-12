@@ -4,7 +4,7 @@ extends RefCounted
 ## BOUNDARY is the invisible perimeter shell: solid for the player body, invisible to every
 ## web / zip / wall probe, so a web never anchors to thin air at the map edge.
 ## The player's mask in scenes/player.tscn is WORLD | BOUNDARY = 5.
-## Loaded with `const Layers := preload("res://scripts/layers.gd")` rather than a class_name, so a
+## Loaded with `const Layers := preload("res://scripts/core/layers.gd")` rather than a class_name, so a
 ## headless run never depends on the editor's global class cache being up to date.
 
 const WORLD := 1        # layer 1

@@ -7,7 +7,7 @@ extends SceneTree
 ## Writes assets/city_pack/footprint.json (the barrier reads it) and a colour preview PNG.
 ## Re-run only when the map changes. Run: godot --headless -s tools/trace_footprint.gd
 
-const Layers := preload("res://scripts/layers.gd")
+const Layers := preload("res://scripts/core/layers.gd")
 const CELL := 2.0          # m per grid cell
 const MARGIN := 4.0        # m of empty ring around the map, so the exterior is always connected
 const T := 2.0             # m, wall thickness: one cell

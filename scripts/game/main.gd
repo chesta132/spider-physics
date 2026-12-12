@@ -1,5 +1,5 @@
 extends Node3D
-const Sound := preload("res://scripts/sound.gd")
+const Sound := preload("res://scripts/core/sound.gd")
 ## Map host. With map_scene set, that scene is instanced under Greybox and the player is moved onto
 ## its Spawn marker. With it empty, a procedural greybox is built instead.
 

@@ -1,5 +1,5 @@
 extends SceneTree
-const Layers := preload("res://scripts/layers.gd")  # collision layer bits
+const Layers := preload("res://scripts/core/layers.gd")  # collision layer bits
 ## City map checks: the real city map and the rigged player model are wired in and still playable.
 ## Verifies baked collision exists, the player spawns on a street, wall crawl attaches to a real
 ## building with an outward normal, perch hints appear on real rooftops, and the model is fitted

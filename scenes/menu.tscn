@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d0xl53kr1iux4"]
 
-[ext_resource type="Script" uid="uid://b33x0uw8ojaor" path="res://scripts/menu.gd" id="1"]
+[ext_resource type="Script" uid="uid://b33x0uw8ojaor" path="res://scripts/ui/start_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/map_city.tscn" id="2"]
 [ext_resource type="PackedScene" uid="uid://c4jo1mvc2xwp0" path="res://assets/player_lego/player_rig.tscn" id="3"]
 [ext_resource type="PackedScene" uid="uid://b1epbsnvc5qj1" path="res://scenes/menu_ui.tscn" id="4"]

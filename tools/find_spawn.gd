@@ -21,7 +21,7 @@ func _initialize() -> void:
 	if args.size() > 1:
 		_grid = float(args[1])
 	_map = (load(path) as PackedScene).instantiate() as Node3D
-	_map.set_script(load("res://scripts/map_collision.gd"))  # bakes on _ready
+	_map.set_script(load("res://scripts/world/map_collision.gd"))  # bakes on _ready
 	get_root().add_child(_map)
 
 

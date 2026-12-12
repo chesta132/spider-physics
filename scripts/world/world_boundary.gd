@@ -1,6 +1,6 @@
 extends Node3D
-const Layers := preload("res://scripts/layers.gd")  # collision layer bits
-const BoundarySign := preload("res://scripts/boundary_sign.gd")
+const Layers := preload("res://scripts/core/layers.gd")  # collision layer bits
+const BoundarySign := preload("res://scripts/world/boundary_sign.gd")
 ## Perimeter barrier that follows the map's real edge, plus a floor under it.
 ## Walls come from assets/city_pack/footprint.json (tools/trace_footprint.gd): one rect per straight run
 ## of exterior-facing edge, so they hug the buildings and roads instead of a bounding box.

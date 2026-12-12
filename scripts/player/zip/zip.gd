@@ -1,6 +1,6 @@
 extends Node3D
 const Web := preload("res://scripts/player/web/web.gd")
-const Layers := preload("res://scripts/layers.gd")  # collision layer bits
+const Layers := preload("res://scripts/core/layers.gd")  # collision layer bits
 const Hands := preload("res://scripts/player/web/hands.gd")  # hand sockets, shared with the swing webs
 ## Zip to point, two modes:
 ##  - Perch: a rooftop edge / outer corner is under the reticle, so Ctrl zips the body onto it and

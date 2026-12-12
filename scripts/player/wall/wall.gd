@@ -1,5 +1,5 @@
 extends Node3D
-const Layers := preload("res://scripts/layers.gd")  # collision layer bits
+const Layers := preload("res://scripts/core/layers.gd")  # collision layer bits
 ## Wall crawl / run on a vertical face.
 ## Attach: a short probe finds a wall in reach and the player is moving into it.
 ## Movement: W = up the wall, S = down, A/D = sideways along it, mapped to the wall frame so

@@ -1,5 +1,5 @@
 extends Node3D
-const Layers := preload("res://scripts/layers.gd")  # collision layer bits
+const Layers := preload("res://scripts/core/layers.gd")  # collision layer bits
 ## Bakes collision for a visual-only map (Sketchfab rips ship no physics).
 ## One StaticBody3D + ConcavePolygonShape3D per MeshInstance3D, in mesh-local space, so the shape
 ## inherits whatever scale/rotation the import chain applies — no vertex-space maths.
