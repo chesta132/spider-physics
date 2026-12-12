@@ -123,6 +123,9 @@ func _initialize() -> void:
 	# 8. Swing jump: Space out of a swing gets its own state
 	for i in 60:
 		await physics_frame
+	# The right web from section 6 is still holding the player. Let go before the teleport: its rope
+	# is shorter now that the reel clears the ground, and would drag the body away from the start spot.
+	wr.release(Vector3(0, 0, -1), 0.0)
 	p.global_position = Vector3(0, 9.0, 12.0)
 	p.velocity = Vector3.ZERO
 	for i in 5:
