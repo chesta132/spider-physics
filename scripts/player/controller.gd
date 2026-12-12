@@ -24,6 +24,7 @@ const State = PlayerState.State  # aliases, so callers keep writing PC.State.IDL
 const STATE_NAMES = PlayerState.NAMES
 const STATE_COLORS = PlayerState.COLORS
 
+# --- Tuning: body and ground ---
 const MASS := 70.0           # kg
 const G := 9.8               # m/s^2
 const WALK_SPEED := 5.0      # m/s
@@ -31,12 +32,16 @@ const RUN_SPEED := 9.0       # m/s
 const MU_GRIP := 6.5         # ground grip coefficient (game tuning). Caps traction.
 const GRIP_ACCEL := MU_GRIP * G  # m/s^2, max ground accel or brake
 const AIR_ACCEL := 2.0       # m/s^2, air steering outside a dive
+
+# --- Tuning: jump and charge ---
 const JUMP_HEIGHT := 1.2     # m, tap jump apex
 const SUPER_HEIGHT := 10.0   # m, full-charge apex
 const SUPER_HORIZ := 8.0     # m/s, horizontal launch speed when WASD held at release
 const CHARGE_TIME := 1.0     # s, hold time for full charge
 const TAP_TIME := 0.2        # s, a shorter hold is a normal jump
 const CONTACT_T := 0.05      # s, push-off contact time; launch force = J / CONTACT_T
+
+# --- Tuning: air, dive and landing ---
 const DRAG_K := 0.3          # kg/m, normal air drag: F_d = k |v| v
 const DRAG_K_FAST := 0.15    # kg/m, fast dive: smaller effective cross-section
 const DIVE_DROP := 2.0       # m below the air peak before a dive begins
@@ -44,13 +49,18 @@ const DIVE_STEER := 3.0      # m/s^2, normal dive steering
 const DIVE_STEER_FAST := 1.0 # m/s^2, fast dive steering
 const LAND_DROP := 3.0       # m, a fall this far below the air peak counts as a heavy landing
 const SWING_VY := 1.5        # m/s, |velocity.y| above this splits the swing into up/down states
+
+# --- Tuning: dev ---
 const FLY_SPEED := 14.0      # m/s, dev noclip only
 
+# --- Per-frame state, read by the modes and the F3 HUD ---
 var state := State.IDLE
 var grounded := false
 var sprint := false
 var fly := false
 var wish := Vector3.ZERO
+
+# Forces drawn by the F3 free-body diagram, rebuilt every frame by the active mode.
 var f_g := Vector3.ZERO
 var f_n := Vector3.ZERO
 var f_app := Vector3.ZERO
@@ -64,6 +74,8 @@ var last_impulse := Vector3.ZERO
 var last_event := "none"
 var peak_fn := 0.0           # N, largest normal force from the last launch or touchdown
 var impact_force := 0.0      # N, normal force of the solver's stop on the touchdown frame: m * dv / dt
+
+# Flags and timers shared between the modes.
 var charging := false
 var charge_t := 0.0          # s, how long jump is held on the ground
 var launch_super := false    # true while rising from a super jump
