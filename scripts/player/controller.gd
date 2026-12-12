@@ -282,27 +282,6 @@ func _flat_forward() -> Vector3:
 	return f.normalized() if f.length_squared() > 0.001 else Vector3.FORWARD
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 func _swing_jump() -> void:
 	var fwd := _flat_forward()
 	web_l.release(fwd, velocity.length())
