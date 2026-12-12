@@ -2,6 +2,12 @@
 
 [ext_resource type="Script" uid="uid://3mhhn8h7kae1" path="res://scripts/ui/menu_ui.gd" id="1"]
 [ext_resource type="Script" uid="uid://1g5j840ana53" path="res://scripts/ui/menu_title.gd" id="2"]
+[ext_resource type="Theme" path="res://assets/ui/pixel_theme.tres" id="3_theme"]
+[ext_resource type="FontFile" path="res://assets/ui/Minecraft.ttf" id="4_font"]
+
+[sub_resource type="FontVariation" id="FontVariation_title"]
+base_font = ExtResource("4_font")
+variation_embolden = 0.3
 
 [node name="MenuUI" type="CanvasLayer" unique_id=1207966706]
 script = ExtResource("1")
@@ -17,6 +23,7 @@ color = Color(0, 0, 0, 0.18)
 
 [node name="Root" type="Control" parent="." unique_id=1988887667]
 texture_filter = 1
+theme = ExtResource("3_theme")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -37,12 +44,22 @@ offset_bottom = 180.0
 grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("2")
+font = SubResource("FontVariation_title")
 
 [node name="Splash" type="Button" parent="Root/Title" unique_id=947720591]
-layout_mode = 0
-offset_right = 220.0
-offset_bottom = 34.0
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.8666667
+anchor_top = 0.8142857
+anchor_right = 0.8666667
+anchor_bottom = 0.8142857
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.314159
+pivot_offset_ratio = Vector2(0.5, 0.5)
 mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_type_variation = &"SplashButton"
 text = "Chardy's swinging!"
 flat = true
 
@@ -93,4 +110,11 @@ offset_right = -14.0
 offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_type_variation = &"FooterLabel"
 text = "v0.0"
+
+[connection signal="pressed" from="Root/Title/Splash" to="." method="_on_splash_pressed"]
+[connection signal="pressed" from="Root/Buttons/Play" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="Root/Buttons/Help" to="." method="_on_help_pressed"]
+[connection signal="pressed" from="Root/Buttons/Credit" to="." method="_on_credit_pressed"]
+[connection signal="pressed" from="Root/Buttons/Quit" to="." method="_on_quit_pressed"]

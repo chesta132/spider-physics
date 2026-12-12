@@ -1,10 +1,23 @@
+@tool
 extends Control
 ## Blocky "logo" title: black outline, stacked dark extrusion, stone-grey face with a lit top-left edge.
 
-@export var text := "SPIDER-PHYSICS"
-@export var font: Font
-@export var font_size := 96
-@export var depth := 6
+@export var text := "SPIDER-PHYSICS":
+	set(value):
+		text = value
+		queue_redraw()
+@export var font: Font:
+	set(value):
+		font = value
+		queue_redraw()
+@export var font_size := 96:
+	set(value):
+		font_size = value
+		queue_redraw()
+@export var depth := 6:
+	set(value):
+		depth = value
+		queue_redraw()
 
 const FACE := Color(0.74, 0.74, 0.76)
 const LIGHT := Color(0.96, 0.96, 0.98)
