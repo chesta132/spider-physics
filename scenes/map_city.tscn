@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://du8km7d3cs18j" path="res://assets/city_pack/scene.gltf" id="1_map"]
 [ext_resource type="Script" uid="uid://denekymcmlyg4" path="res://scripts/world/map_collision.gd" id="2_bake"]
 [ext_resource type="Script" uid="uid://c018ou1tvytge" path="res://scripts/world/world_boundary.gd" id="3_boundary"]
-[ext_resource type="PackedScene" path="res://scenes/radio_station.tscn" id="3_cgua1"]
+[ext_resource type="PackedScene" uid="uid://cb7dufdbb2l4j" path="res://scenes/radio_station.tscn" id="3_cgua1"]
 
 [node name="MapCity" type="Node3D" unique_id=1948671331]
 script = ExtResource("2_bake")
@@ -13,6 +13,12 @@ transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 22.71288, 0, -51.48843)
 
 [node name="ShortWave1" parent="Offset" unique_id=1266763303 instance=ExtResource("3_cgua1")]
 transform = Transform3D(1.0329591, 0, -0.6107338, 0, 1.2, 0, 0.6107338, 0, 1.0329591, -80.26427, 17.758564, -31.936808)
+
+[node name="ShortWave2" parent="Offset" unique_id=1071064273 instance=ExtResource("3_cgua1")]
+transform = Transform3D(0.69400877, 0, -1.2617261, 0, 1.44, 0, 1.2617261, 0, 0.69400877, 92.33679, 14.20295, 95.81699)
+
+[node name="ShortWave3" parent="Offset" unique_id=2036592131 instance=ExtResource("3_cgua1")]
+transform = Transform3D(-1.7575991, 0, -1.1003, 0, 2.0735996, 0, 1.1003, 0, -1.7575991, 111.287605, 35.53691, -98.75936)
 
 [node name="Model" parent="Offset" unique_id=1094871707 instance=ExtResource("1_map")]
 
