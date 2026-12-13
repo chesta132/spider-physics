@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b17u1q2k3ri55"
-path="res://.godot/imported/scene.gltf-561ce26ea4c44ad564c71376aac4e317.scn"
+uid="uid://baa0ekp7a6b6j"
+path="res://.godot/imported/scene.gltf-e6f811cff6235f7a4cc780ba964cc944.scn"
 
 [deps]
 
-source_file="res://assets/sortwave_radio/scene.gltf"
-dest_files=["res://.godot/imported/scene.gltf-561ce26ea4c44ad564c71376aac4e317.scn"]
+source_file="res://assets/minigames/traversal/ring/scene.gltf"
+dest_files=["res://.godot/imported/scene.gltf-e6f811cff6235f7a4cc780ba964cc944.scn"]
 
 [params]
 
