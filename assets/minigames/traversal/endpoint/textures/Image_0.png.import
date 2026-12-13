@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ugg55cd5367p"
-path.s3tc="res://.godot/imported/Image_0.001.png-a6225312f8391330dcf959f3baaaf67e.s3tc.ctex"
+uid="uid://db146qh6t5i2c"
+path.s3tc="res://.godot/imported/Image_0.png-99c703e8cc0c3cd008a46359c08beb9c.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/minigames/traversal/starter/textures/Image_0.001.png"
-dest_files=["res://.godot/imported/Image_0.001.png-a6225312f8391330dcf959f3baaaf67e.s3tc.ctex"]
+source_file="res://assets/minigames/traversal/endpoint/textures/Image_0.png"
+dest_files=["res://.godot/imported/Image_0.png-99c703e8cc0c3cd008a46359c08beb9c.s3tc.ctex"]
 
 [params]
 

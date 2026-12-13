@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bu702kq0vfsk5"
-path="res://.godot/imported/scene.gltf-b02205ab50c64e7cf23d462581e981e5.scn"
+path="res://.godot/imported/scene.gltf-737d3acba979d637578f0884c97c3522.scn"
 
 [deps]
 
-source_file="res://assets/minigames/traversal/starter/scene.gltf"
-dest_files=["res://.godot/imported/scene.gltf-b02205ab50c64e7cf23d462581e981e5.scn"]
+source_file="res://assets/minigames/traversal/endpoint/scene.gltf"
+dest_files=["res://.godot/imported/scene.gltf-737d3acba979d637578f0884c97c3522.scn"]
 
 [params]
 
