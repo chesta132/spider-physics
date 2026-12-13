@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://cb7dufdbb2l4j"]
+
+[ext_resource type="Script" uid="uid://bl0swrw8joos3" path="res://scripts/world/radio_station.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://b17u1q2k3ri55" path="res://assets/sortwave_radio/scene.gltf" id="2_model"]
+[ext_resource type="Theme" uid="uid://dutteocje3tsf" path="res://assets/ui/pixel_theme.tres" id="3_theme"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_zone"]
+radius = 1.8
+
+[node name="RadioStation" type="Node3D" unique_id=1071064273]
+script = ExtResource("1_script")
+
+[node name="Model" parent="." unique_id=1338721613 instance=ExtResource("2_model")]
+
+[node name="Zone" type="Area3D" parent="." unique_id=1691616718]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape3D" parent="Zone" unique_id=53891299]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0, 0)
+shape = SubResource("SphereShape3D_zone")
+
+[node name="Prompt" type="CanvasLayer" parent="." unique_id=1541481874]
+layer = 10
+visible = false
+
+[node name="Root" type="Control" parent="Prompt" unique_id=1827036067]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("3_theme")
+
+[node name="Label" type="Label" parent="Prompt/Root" unique_id=555427962]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -130.0
+offset_right = 240.0
+offset_bottom = -100.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"FooterLabel"
+text = "E  TUNE THE RADIO"
+horizontal_alignment = 1
+
+[connection signal="body_entered" from="Zone" to="." method="_on_zone_body_entered"]
+[connection signal="body_exited" from="Zone" to="." method="_on_zone_body_exited"]

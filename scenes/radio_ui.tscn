@@ -1,0 +1,204 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/radio/radio_ui.gd" id="1_script"]
+[ext_resource type="Theme" path="res://assets/ui/pixel_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/ui/radio/radio_knob.gd" id="3_knob"]
+[ext_resource type="Script" path="res://scripts/ui/radio/radio_signal_bar.gd" id="4_bar"]
+[ext_resource type="Script" path="res://scripts/ui/radio/lcd_noise.gd" id="5_noise"]
+[ext_resource type="Texture2D" path="res://assets/ui/bevel_normal.png" id="6_body"]
+[ext_resource type="Texture2D" path="res://assets/ui/radio_lcd.png" id="7_lcd"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_body"]
+texture = ExtResource("6_body")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_lcd"]
+texture = ExtResource("7_lcd")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+
+[node name="RadioUi" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Body" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -350.0
+offset_top = -107.5
+offset_right = 350.0
+offset_bottom = 107.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_body")
+
+[node name="Lcd" type="Panel" parent="Body"]
+layout_mode = 0
+offset_left = 26.0
+offset_top = 36.0
+offset_right = 505.0
+offset_bottom = 186.0
+theme_override_styles/panel = SubResource("StyleBoxTexture_lcd")
+
+[node name="Margin" type="MarginContainer" parent="Body/Lcd"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="Column" type="VBoxContainer" parent="Body/Lcd/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Top" type="HBoxContainer" parent="Body/Lcd/Margin/Column"]
+layout_mode = 2
+
+[node name="Band" type="Label" parent="Body/Lcd/Margin/Column/Top"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.13, 0.2, 0.1, 1)
+text = "FM"
+
+[node name="Status" type="Label" parent="Body/Lcd/Margin/Column/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.13, 0.2, 0.1, 1)
+text = "SEARCHING"
+horizontal_alignment = 2
+
+[node name="Frequency" type="Label" parent="Body/Lcd/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.13, 0.2, 0.1, 1)
+theme_override_font_sizes/font_size = 64
+text = "98.7"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Meter" type="HBoxContainer" parent="Body/Lcd/Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Body/Lcd/Margin/Column/Meter"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.13, 0.2, 0.1, 1)
+text = "SIGNAL"
+
+[node name="Bar" type="Control" parent="Body/Lcd/Margin/Column/Meter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("4_bar")
+
+[node name="Noise" type="Control" parent="Body/Lcd"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_noise")
+noise = 0.5
+
+[node name="Tune" type="Control" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 540.0
+offset_top = 49.0
+offset_right = 604.0
+offset_bottom = 113.0
+focus_mode = 2
+mouse_default_cursor_shape = 9
+script = ExtResource("3_knob")
+cells = 16
+
+[node name="Fine" type="Control" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 612.0
+offset_top = 58.0
+offset_right = 660.0
+offset_bottom = 106.0
+focus_mode = 2
+mouse_default_cursor_shape = 9
+script = ExtResource("3_knob")
+cells = 12
+
+[node name="Gain" type="Control" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 596.0
+offset_top = 114.0
+offset_right = 644.0
+offset_bottom = 162.0
+focus_mode = 2
+mouse_default_cursor_shape = 9
+script = ExtResource("3_knob")
+cells = 12
+value = 0.2
+
+[node name="TuneLabel" type="Label" parent="Body"]
+layout_mode = 0
+offset_left = 540.0
+offset_top = 29.0
+offset_right = 604.0
+offset_bottom = 49.0
+theme_type_variation = &"HintLabel"
+text = "TUNE"
+horizontal_alignment = 1
+
+[node name="FineLabel" type="Label" parent="Body"]
+layout_mode = 0
+offset_left = 608.0
+offset_top = 38.0
+offset_right = 664.0
+offset_bottom = 58.0
+theme_type_variation = &"HintLabel"
+text = "FINE"
+horizontal_alignment = 1
+
+[node name="GainLabel" type="Label" parent="Body"]
+layout_mode = 0
+offset_left = 592.0
+offset_top = 164.0
+offset_right = 648.0
+offset_bottom = 184.0
+theme_type_variation = &"HintLabel"
+text = "GAIN"
+horizontal_alignment = 1

@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://du8km7d3cs18j" path="res://assets/city_pack/scene.gltf" id="1_map"]
 [ext_resource type="Script" uid="uid://denekymcmlyg4" path="res://scripts/world/map_collision.gd" id="2_bake"]
 [ext_resource type="Script" uid="uid://c018ou1tvytge" path="res://scripts/world/world_boundary.gd" id="3_boundary"]
-[ext_resource type="PackedScene" uid="uid://b17u1q2k3ri55" path="res://assets/sortwave_radio/scene.gltf" id="3_cgua1"]
+[ext_resource type="PackedScene" path="res://scenes/radio_station.tscn" id="3_cgua1"]
 
 [node name="MapCity" type="Node3D" unique_id=1948671331]
 script = ExtResource("2_bake")
