@@ -1,12 +1,13 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://d2w7ev8temjwp"]
 
-[ext_resource type="Script" path="res://scripts/player/controller.gd" id="1_ctrl"]
-[ext_resource type="Script" path="res://scripts/player/debug/physics_hud.gd" id="2_hud"]
-[ext_resource type="Script" path="res://scripts/player/camera/orbit_camera.gd" id="3_cam"]
-[ext_resource type="Script" path="res://scripts/player/web/web.gd" id="4_web"]
-[ext_resource type="Script" path="res://scripts/player/zip/zip.gd" id="5_zip"]
-[ext_resource type="Script" path="res://scripts/player/wall/wall.gd" id="6_wall"]
-[ext_resource type="PackedScene" path="res://assets/player_lego/player_rig.tscn" id="7_model"]
+[ext_resource type="Script" uid="uid://bn4763l58ysxj" path="res://scripts/player/controller.gd" id="1_ctrl"]
+[ext_resource type="Script" uid="uid://dxjhwxwlyvq3g" path="res://scripts/player/debug/physics_hud.gd" id="2_hud"]
+[ext_resource type="Script" uid="uid://ddsypkbafoxpb" path="res://scripts/player/camera/orbit_camera.gd" id="3_cam"]
+[ext_resource type="PackedScene" uid="uid://c1b5erxnx6v0k" path="res://assets/minigames/traversal/scouter/scene.gltf" id="3_smehm"]
+[ext_resource type="Script" uid="uid://dhnh2hy4vtg4g" path="res://scripts/player/web/web.gd" id="4_web"]
+[ext_resource type="Script" uid="uid://b5cmcaphv5tvf" path="res://scripts/player/zip/zip.gd" id="5_zip"]
+[ext_resource type="Script" uid="uid://xqio4f3cq8eh" path="res://scripts/player/wall/wall.gd" id="6_wall"]
+[ext_resource type="PackedScene" uid="uid://c4jo1mvc2xwp0" path="res://assets/player_lego/player_rig.tscn" id="7_model"]
 
 [sub_resource type="CapsuleShape3D" id="cap_shape"]
 radius = 0.4
@@ -15,59 +16,83 @@ height = 1.8
 [sub_resource type="SphereShape3D" id="cam_shape"]
 radius = 0.3
 
-[node name="Player" type="CharacterBody3D" groups=["player"]]
+[node name="Player" type="CharacterBody3D" unique_id=357598802 groups=["player"]]
 collision_layer = 2
 collision_mask = 5
 floor_max_angle = 1.1345
 script = ExtResource("1_ctrl")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.9, 0)
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=702453548]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("cap_shape")
 
-[node name="Visual" type="Node3D" parent="."]
+[node name="Visual" type="Node3D" parent="." unique_id=2086645552]
 
-[node name="Model" type="Node3D" parent="Visual"]
+[node name="Model" type="Node3D" parent="Visual" unique_id=1260771629]
 
-[node name="Rig" parent="Visual/Model" instance=ExtResource("7_model")]
+[node name="Rig" parent="Visual/Model" unique_id=512424707 instance=ExtResource("7_model")]
 
-[node name="Pivot" type="Node3D" parent="."]
-position = Vector3(0, 1.4, 0)
+[node name="Skeleton" parent="Visual/Model/Rig" index="0" unique_id=840262850]
+bones/0/position = Vector3(0.00041557942, 0.73932517, -0.013149264)
+bones/2/rotation = Quaternion(0.057042237, 0.0005062804, -0.012020579, 0.99829924)
+bones/3/position = Vector3(7.939525e-08, 0.24470323, -0.0013265396)
+bones/3/rotation = Quaternion(-0.109218195, 0, 0, 0.99401784)
+bones/4/rotation = Quaternion(0, 0, 0.014149779, 0.9999)
+bones/5/rotation = Quaternion(-0.91715467, -0.22617492, -0.18333293, 0.2721419)
+bones/6/rotation = Quaternion(0.0069809975, 0, 0, 0.9999756)
+bones/7/rotation = Quaternion(-0.023581564, 0, 0, 0.999722)
+bones/8/rotation = Quaternion(0.057042237, 0.0005062804, -0.012020579, 0.99829924)
+bones/9/rotation = Quaternion(0.38107008, 0, 0, 0.92454624)
+bones/10/rotation = Quaternion(0, 0, -0.014149779, 0.9999)
+bones/11/rotation = Quaternion(-0.91715467, 0.22617492, 0.18333293, 0.2721419)
+bones/12/rotation = Quaternion(0.0069809975, 0, 0, 0.9999756)
+bones/13/rotation = Quaternion(-0.023581564, 0, 0, 0.999722)
+bones/14/rotation = Quaternion(0.057042237, 0.0005062804, -0.012020579, 0.99829924)
+bones/15/rotation = Quaternion(0.38107008, 0, 0, 0.92454624)
+
+[node name="BoneAttachment3D" type="BoneAttachment3D" parent="Visual/Model/Rig/Skeleton" index="1" unique_id=1892483797]
+transform = Transform3D(0.9997105, 0.02356235, 0.00487179, -0.02394251, 0.9942399, 0.1044687, -0.0023822002, -0.10455509, 0.9945162, 0.006303214, 0.98251635, 0.013399217)
+bone_name = "Head"
+bone_idx = 3
+
+[node name="Scouter" parent="Visual/Model/Rig/Skeleton/BoneAttachment3D" unique_id=360177177 instance=ExtResource("3_smehm")]
+transform = Transform3D(-0.0978364, -0.13927826, 1.9927444, 0.22308107, 1.9818913, 0.14947213, -1.9851105, 0.22958358, -0.0814154, 0.17146292, 0.5574345, 0.1656358)
+visible = false
+
+[node name="Pivot" type="Node3D" parent="." unique_id=1096760648]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 script = ExtResource("3_cam")
 
-[node name="Pitch" type="Node3D" parent="Pivot"]
+[node name="Pitch" type="Node3D" parent="Pivot" unique_id=665880586]
 
-[node name="Arm" type="SpringArm3D" parent="Pivot/Pitch"]
+[node name="Arm" type="SpringArm3D" parent="Pivot/Pitch" unique_id=1235197782]
 shape = SubResource("cam_shape")
 spring_length = 6.0
 margin = 0.2
-collision_mask = 1
 
-[node name="Camera" type="Camera3D" parent="Pivot/Pitch/Arm"]
-near = 0.05
+[node name="Camera" type="Camera3D" parent="Pivot/Pitch/Arm" unique_id=1806438812]
 current = true
 
-[node name="WebLeft" type="Node3D" parent="."]
+[node name="WebLeft" type="Node3D" parent="." unique_id=195523544]
 script = ExtResource("4_web")
-side = -1.0
 
-[node name="WebRight" type="Node3D" parent="."]
+[node name="WebRight" type="Node3D" parent="." unique_id=2144671263]
 script = ExtResource("4_web")
-side = 1.0
 
-[node name="Zip" type="Node3D" parent="."]
+[node name="Zip" type="Node3D" parent="." unique_id=802304216]
 script = ExtResource("5_zip")
 
-[node name="Wall" type="Node3D" parent="."]
+[node name="Wall" type="Node3D" parent="." unique_id=569374437]
 script = ExtResource("6_wall")
 
-[node name="StateLabel" type="Label3D" parent="."]
-position = Vector3(0, 2.3, 0)
+[node name="StateLabel" type="Label3D" parent="." unique_id=855888245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
 billboard = 1
 no_depth_test = true
-font_size = 48
-outline_size = 12
 text = "IDLE"
+font_size = 48
 
-[node name="PhysicsHUD" type="Node3D" parent="."]
+[node name="PhysicsHUD" type="Node3D" parent="." unique_id=1061085789]
 script = ExtResource("2_hud")
+
+[editable path="Visual/Model/Rig"]
