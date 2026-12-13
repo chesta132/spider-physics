@@ -1,20 +1,23 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://c1ege1w1y46v6"]
 
-[ext_resource type="PackedScene" path="res://assets/city_pack/scene.gltf" id="1_map"]
-[ext_resource type="Script" path="res://scripts/world/map_collision.gd" id="2_bake"]
-[ext_resource type="Script" path="res://scripts/world/world_boundary.gd" id="3_boundary"]
+[ext_resource type="PackedScene" uid="uid://du8km7d3cs18j" path="res://assets/city_pack/scene.gltf" id="1_map"]
+[ext_resource type="Script" uid="uid://denekymcmlyg4" path="res://scripts/world/map_collision.gd" id="2_bake"]
+[ext_resource type="Script" uid="uid://c018ou1tvytge" path="res://scripts/world/world_boundary.gd" id="3_boundary"]
+[ext_resource type="PackedScene" uid="uid://b17u1q2k3ri55" path="res://assets/sortwave_radio/scene.gltf" id="3_cgua1"]
 
-[node name="MapCity" type="Node3D"]
+[node name="MapCity" type="Node3D" unique_id=1948671331]
 script = ExtResource("2_bake")
 
-[node name="Offset" type="Node3D" parent="."]
-position = Vector3(22.71288, 0, -51.48843)
-scale = Vector3(2, 2, 2)
+[node name="Offset" type="Node3D" parent="." unique_id=732909095]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 22.71288, 0, -51.48843)
 
-[node name="Model" parent="Offset" instance=ExtResource("1_map")]
+[node name="ShortWave1" parent="Offset" unique_id=1266763303 instance=ExtResource("3_cgua1")]
+transform = Transform3D(1.0329591, 0, -0.6107338, 0, 1.2, 0, 0.6107338, 0, 1.0329591, -80.26427, 17.758564, -31.936808)
 
-[node name="Spawn" type="Marker3D" parent="."]
-position = Vector3(0, 0.05, 0)
+[node name="Model" parent="Offset" unique_id=1094871707 instance=ExtResource("1_map")]
 
-[node name="WorldBoundary" type="Node3D" parent="."]
+[node name="Spawn" type="Marker3D" parent="." unique_id=1633897169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+
+[node name="WorldBoundary" type="Node3D" parent="." unique_id=1437284142]
 script = ExtResource("3_boundary")
