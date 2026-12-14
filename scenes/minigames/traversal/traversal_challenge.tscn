@@ -15,9 +15,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 0)
 
 [node name="Finisher" parent="." instance=ExtResource("2_endpoint")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, 0)
-idle_visible = false
-running_visible = true
-finished_visible = true
 
 [node name="Rings" type="Node3D" parent="."]
 
