@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://cctohx5ij5r6b"]
+
+[ext_resource type="Script" uid="uid://c2u7yqvkgwtpi" path="res://scripts/minigames/traversal/traversal_ring.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://baa0ekp7a6b6j" path="res://assets/minigames/traversal/ring/scene.gltf" id="2_model"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_zone"]
+radius = 4.28125
+
+[node name="TraversalRing" type="Node3D" unique_id=59712648 groups=["no_map_collision"]]
+script = ExtResource("1_script")
+
+[node name="Model" parent="." unique_id=1061843375 instance=ExtResource("2_model")]
+
+[node name="Zone" type="Area3D" parent="." unique_id=502741610]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape3D" parent="Zone" unique_id=643407271]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+shape = SubResource("CylinderShape3D_zone")
+
+[connection signal="body_entered" from="Zone" to="." method="_on_zone_body_entered"]

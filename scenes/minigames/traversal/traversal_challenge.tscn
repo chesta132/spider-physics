@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://byc0xcg8x04" path="res://scripts/minigames/traversal/traversal_challenge.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/minigames/traversal/traversal_endpoint.tscn" id="2_endpoint"]
+[ext_resource type="PackedScene" uid="uid://cctohx5ij5r6b" path="res://scenes/minigames/traversal/traversal_ring.tscn" id="3_ring"]
+[ext_resource type="PackedScene" path="res://scenes/minigames/traversal/traversal_hud.tscn" id="4_hud"]
+[ext_resource type="Resource" uid="uid://eyepfpoqyolu" path="res://resources/traversal/medals.tres" id="5_medals"]
+
+[node name="TraversalChallenge" type="Node3D"]
+script = ExtResource("1_script")
+medals = ExtResource("5_medals")
+
+[node name="Starter" parent="." instance=ExtResource("2_endpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 0)
+
+[node name="Finisher" parent="." instance=ExtResource("2_endpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, 0)
+idle_visible = false
+running_visible = true
+finished_visible = true
+
+[node name="Rings" type="Node3D" parent="."]
+
+[node name="Ring1" parent="Rings" instance=ExtResource("3_ring")]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 6, 6, 0)
+
+[node name="Ring2" parent="Rings" instance=ExtResource("3_ring")]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 18, 9, 0)
+
+[node name="Ring3" parent="Rings" instance=ExtResource("3_ring")]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 30, 6, 0)
+
+[node name="Hud" parent="." instance=ExtResource("4_hud")]

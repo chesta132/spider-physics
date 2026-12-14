@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/minigames/traversal/traversal_endpoint.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bu702kq0vfsk5" path="res://assets/minigames/traversal/endpoint/scene.gltf" id="2_model"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_zone"]
+radius = 3.0
+
+[node name="TraversalEndpoint" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Zone" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape3D" parent="Zone"]
+shape = SubResource("SphereShape3D_zone")
+
+[connection signal="body_entered" from="Zone" to="." method="_on_zone_body_entered"]
+[connection signal="body_exited" from="Zone" to="." method="_on_zone_body_exited"]

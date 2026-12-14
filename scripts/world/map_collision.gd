@@ -1,5 +1,8 @@
 extends Node3D
 const Layers := preload("res://scripts/core/layers.gd")  # collision layer bits
+
+## Nodes in this group, and everything under them, get no baked collision: holograms, rings, pickups.
+const NO_COLLISION_GROUP := &"no_map_collision"
 ## Bakes collision for a visual-only map (Sketchfab rips ship no physics).
 ## One StaticBody3D + ConcavePolygonShape3D per MeshInstance3D, in mesh-local space, so the shape
 ## inherits whatever scale/rotation the import chain applies — no vertex-space maths.
@@ -42,6 +45,8 @@ func _ready() -> void:
 func _meshes(n: Node) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for c in n.get_children():
+		if c.is_in_group(NO_COLLISION_GROUP):
+			continue
 		if c is MeshInstance3D and (c as MeshInstance3D).mesh:
 			out.append(c)
 		out.append_array(_meshes(c))

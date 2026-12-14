@@ -1,0 +1,188 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/minigames/traversal/traversal_hud.gd" id="1_script"]
+[ext_resource type="Theme" path="res://assets/ui/pixel_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/minigames/traversal/medals/medal_gold.png" id="3_gold"]
+[ext_resource type="Texture2D" path="res://assets/minigames/traversal/medals/medal_silver.png" id="4_silver"]
+[ext_resource type="Texture2D" path="res://assets/minigames/traversal/medals/medal_bronze.png" id="5_bronze"]
+[ext_resource type="Texture2D" path="res://assets/minigames/traversal/medals/medal_none.png" id="6_none"]
+
+[node name="TraversalHud" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Scoreboard" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 16.0
+offset_right = 150.0
+offset_bottom = 150.0
+grow_horizontal = 2
+theme_type_variation = &"InsetPanel"
+
+[node name="Column" type="VBoxContainer" parent="Root/Scoreboard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Time" type="Label" parent="Root/Scoreboard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+theme_override_font_sizes/font_size = 40
+text = "00:00.00"
+horizontal_alignment = 1
+
+[node name="Rings" type="Label" parent="Root/Scoreboard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ActionLabel"
+text = "RINGS 0/0"
+horizontal_alignment = 1
+
+[node name="Targets" type="HBoxContainer" parent="Root/Scoreboard/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="Gold" type="VBoxContainer" parent="Root/Scoreboard/Column/Targets"]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/Scoreboard/Column/Targets/Gold"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("3_gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoldTime" type="Label" parent="Root/Scoreboard/Column/Targets/Gold"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ActionLabel"
+text = "00:45.00"
+horizontal_alignment = 1
+
+[node name="Silver" type="VBoxContainer" parent="Root/Scoreboard/Column/Targets"]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/Scoreboard/Column/Targets/Silver"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("4_silver")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SilverTime" type="Label" parent="Root/Scoreboard/Column/Targets/Silver"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ActionLabel"
+text = "01:00.00"
+horizontal_alignment = 1
+
+[node name="Bronze" type="VBoxContainer" parent="Root/Scoreboard/Column/Targets"]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Root/Scoreboard/Column/Targets/Bronze"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("5_bronze")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BronzeTime" type="Label" parent="Root/Scoreboard/Column/Targets/Bronze"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ActionLabel"
+text = "01:30.00"
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -130.0
+offset_right = 300.0
+offset_bottom = -100.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"FooterLabel"
+text = "E  START TRAVERSAL CHALLENGE"
+horizontal_alignment = 1
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Result" type="PanelContainer" parent="Root/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_type_variation = &"BevelPanel"
+
+[node name="Column" type="VBoxContainer" parent="Root/Center/Result"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Root/Center/Result/Column"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "CHALLENGE COMPLETE"
+horizontal_alignment = 1
+
+[node name="ResultIcon" type="TextureRect" parent="Root/Center/Result/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("6_none")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ResultTime" type="Label" parent="Root/Center/Result/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "00:00.00"
+horizontal_alignment = 1
+
+[node name="ResultMedal" type="Label" parent="Root/Center/Result/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "GOLD"
+horizontal_alignment = 1
+
+[node name="ResultNext" type="Label" parent="Root/Center/Result/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "NEXT: GOLD  00:45.00"
+horizontal_alignment = 1
