@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/info_row.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://wohj4tv656mj" path="res://scripts/ui/info/row.gd" id="1_script"]
 
 [node name="InfoRow" type="HBoxContainer"]
 theme_override_constants/separation = 20

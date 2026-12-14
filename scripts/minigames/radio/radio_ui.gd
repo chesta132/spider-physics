@@ -9,9 +9,9 @@ extends Control
 signal tuned
 signal closed
 
-const RadioKnob := preload("res://scripts/ui/radio/radio_knob.gd")
-const RadioSignalBar := preload("res://scripts/ui/radio/radio_signal_bar.gd")
-const LcdNoise := preload("res://scripts/ui/radio/lcd_noise.gd")
+const RadioKnob := preload("res://scripts/minigames/radio/radio_knob.gd")
+const RadioSignalBar := preload("res://scripts/minigames/radio/radio_signal_bar.gd")
+const LcdNoise := preload("res://scripts/minigames/radio/lcd_noise.gd")
 
 const BAND_MIN := 88.0     # MHz
 const BAND_MAX := 108.0    # MHz

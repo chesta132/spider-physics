@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/minigames/traversal/traversal_challenge.tscn" id="2_f85x5"]
 [ext_resource type="Script" uid="uid://c018ou1tvytge" path="res://scripts/world/world_boundary.gd" id="3_boundary"]
 [ext_resource type="PackedScene" uid="uid://cctohx5ij5r6b" path="res://scenes/minigames/traversal/traversal_ring.tscn" id="3_ccab4"]
-[ext_resource type="PackedScene" uid="uid://cb7dufdbb2l4j" path="res://scenes/radio_station.tscn" id="3_cgua1"]
+[ext_resource type="PackedScene" uid="uid://cb7dufdbb2l4j" path="res://scenes/minigames/radio/radio_station.tscn" id="3_cgua1"]
 [ext_resource type="Script" uid="uid://bi27vycj802kp" path="res://scripts/minigames/traversal/traversal_medals.gd" id="3_p7626"]
 
 [sub_resource type="Resource" id="Resource_2wkso"]

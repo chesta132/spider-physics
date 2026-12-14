@@ -1,11 +1,11 @@
 extends ColorRect
 ## Modal info panel for the help and credits screens: a dimmed overlay with a bevelled popup holding
 ## a heading, an optional hint, one InfoRow per entry and a close button. Layout and looks are in
-## info_panel.tscn; this script only fills it in.
+## panel.tscn; this script only fills it in.
 
 signal close_requested
 
-const InfoRow := preload("res://scenes/info_row.tscn")
+const InfoRow := preload("res://scenes/ui/info/row.tscn")
 
 
 ## `rows_data` entries are [key, action] or [key, action, url].

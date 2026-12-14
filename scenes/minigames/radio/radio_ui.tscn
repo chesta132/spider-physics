@@ -1,12 +1,12 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/radio/radio_ui.gd" id="1_script"]
-[ext_resource type="Theme" path="res://assets/ui/pixel_theme.tres" id="2_theme"]
-[ext_resource type="Script" path="res://scripts/ui/radio/radio_knob.gd" id="3_knob"]
-[ext_resource type="Script" path="res://scripts/ui/radio/radio_signal_bar.gd" id="4_bar"]
-[ext_resource type="Script" path="res://scripts/ui/radio/lcd_noise.gd" id="5_noise"]
-[ext_resource type="Texture2D" path="res://assets/ui/bevel_normal.png" id="6_body"]
-[ext_resource type="Texture2D" path="res://assets/ui/radio_lcd.png" id="7_lcd"]
+[ext_resource type="Script" uid="uid://blthfqoua6xwg" path="res://scripts/minigames/radio/radio_ui.gd" id="1_script"]
+[ext_resource type="Theme" uid="uid://dutteocje3tsf" path="res://assets/ui/pixel_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://cbjeiskb7hs5k" path="res://scripts/minigames/radio/radio_knob.gd" id="3_knob"]
+[ext_resource type="Script" uid="uid://065e88tb7hkh" path="res://scripts/minigames/radio/radio_signal_bar.gd" id="4_bar"]
+[ext_resource type="Script" uid="uid://clue01vdyi2p4" path="res://scripts/minigames/radio/lcd_noise.gd" id="5_noise"]
+[ext_resource type="Texture2D" uid="uid://drjo1vk11x3jj" path="res://assets/ui/bevel_normal.png" id="6_body"]
+[ext_resource type="Texture2D" uid="uid://cq3lsl3qmhmjy" path="res://assets/ui/radio_lcd.png" id="7_lcd"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_body"]
 texture = ExtResource("6_body")

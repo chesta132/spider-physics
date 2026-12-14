@@ -5,7 +5,7 @@ extends Node3D
 
 signal solved
 
-const RadioUi := preload("res://scenes/radio_ui.tscn")
+const RadioUi := preload("res://scenes/minigames/radio/radio_ui.tscn")
 
 const ACTION := &"interact"
 const DEFAULT_KEY := KEY_E

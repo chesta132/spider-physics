@@ -2,7 +2,7 @@ extends Node
 ## The pause menu. Esc freezes the game and swings the camera round to face the spider, the same
 ## view as the start menu; Esc or CONTINUE swings it back and resumes.
 
-const MenuUi := preload("res://scenes/menu_ui.tscn")
+const MenuUi := preload("res://scenes/ui/menu_ui.tscn")
 const TRANSITION_TIME := 0.55  # s, camera move in either direction
 
 var _ui: CanvasLayer

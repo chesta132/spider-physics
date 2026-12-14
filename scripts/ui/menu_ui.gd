@@ -31,7 +31,7 @@ const CREDIT_ROWS := [
 	["SFXs", "OpenGameArt", "https://opengameart.org"]
 ]
 
-const InfoPanel := preload("res://scenes/info_panel.tscn")
+const InfoPanel := preload("res://scenes/ui/info/panel.tscn")
 
 @export var play_text := "PLAY"
 @onready var splash: Button = $Root/Title/Splash
