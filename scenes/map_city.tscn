@@ -2,8 +2,17 @@
 
 [ext_resource type="PackedScene" uid="uid://du8km7d3cs18j" path="res://assets/city_pack/scene.gltf" id="1_map"]
 [ext_resource type="Script" uid="uid://denekymcmlyg4" path="res://scripts/world/map_collision.gd" id="2_bake"]
+[ext_resource type="PackedScene" path="res://scenes/minigames/traversal/traversal_challenge.tscn" id="2_f85x5"]
 [ext_resource type="Script" uid="uid://c018ou1tvytge" path="res://scripts/world/world_boundary.gd" id="3_boundary"]
+[ext_resource type="PackedScene" uid="uid://cctohx5ij5r6b" path="res://scenes/minigames/traversal/traversal_ring.tscn" id="3_ccab4"]
 [ext_resource type="PackedScene" uid="uid://cb7dufdbb2l4j" path="res://scenes/radio_station.tscn" id="3_cgua1"]
+[ext_resource type="Script" uid="uid://bi27vycj802kp" path="res://scripts/minigames/traversal/traversal_medals.gd" id="3_p7626"]
+
+[sub_resource type="Resource" id="Resource_2wkso"]
+script = ExtResource("3_p7626")
+gold = 25.0
+silver = 30.0
+bronze = 50.0
 
 [node name="MapCity" type="Node3D" unique_id=1948671331]
 script = ExtResource("2_bake")
@@ -11,19 +20,66 @@ script = ExtResource("2_bake")
 [node name="Offset" type="Node3D" parent="." unique_id=732909095]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 22.71288, 0, -51.48843)
 
-[node name="ShortWave1" parent="Offset" unique_id=1266763303 instance=ExtResource("3_cgua1")]
+[node name="Model" parent="Offset" unique_id=1094871707 instance=ExtResource("1_map")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7683716e-07, 0)
+
+[node name="Minigames" type="Node3D" parent="Offset" unique_id=654717693]
+
+[node name="Traversal" type="Node3D" parent="Offset/Minigames" unique_id=82342607]
+
+[node name="TraversalChallenge1" parent="Offset/Minigames/Traversal" unique_id=908951429 instance=ExtResource("2_f85x5")]
+transform = Transform3D(-0.16173455, 0, 0.9868343, 0, 1, 0, -0.9868343, 0, -0.16173455, 1.9516802, 0, 114.08055)
+medals = SubResource("Resource_2wkso")
+
+[node name="Starter" parent="Offset/Minigames/Traversal/TraversalChallenge1" index="0"]
+transform = Transform3D(0.81545174, 0, 0.578825, 0, 1, 0, -0.578825, 0, 0.81545174, -8, 0, 0)
+
+[node name="Finisher" parent="Offset/Minigames/Traversal/TraversalChallenge1" index="1"]
+transform = Transform3D(-0.47130874, 0, 0.88196826, 0, 1, 0, -0.88196826, 0, -0.47130874, 93.94632, 0, -108.14128)
+
+[node name="Ring1" parent="Offset/Minigames/Traversal/TraversalChallenge1/Rings" index="0"]
+transform = Transform3D(0, 0.13248698, 0.9911848, -1, 0, 0, 0, -0.9911848, 0.13248698, 6, 6, 0)
+visible = false
+
+[node name="Ring2" parent="Offset/Minigames/Traversal/TraversalChallenge1/Rings" index="1"]
+transform = Transform3D(0, -0.1237551, 0.9923126, -1, 0, 0, 0, -0.9923126, -0.1237551, 34.51124, 9.96173, 1.0630026)
+visible = false
+
+[node name="Ring3" parent="Offset/Minigames/Traversal/TraversalChallenge1/Rings" index="2"]
+transform = Transform3D(0, -0.26036417, 0.96551025, -1, 0, 0, 0, -0.96551025, -0.26036417, 62.644783, 6, 2.036891)
+visible = false
+
+[node name="Ring4" parent="Offset/Minigames/Traversal/TraversalChallenge1/Rings" index="3" unique_id=1320774407 instance=ExtResource("3_ccab4")]
+transform = Transform3D(0, -0.9744308, 0.22468612, -1, 0, 0, 0, -0.22468612, -0.9744308, 73.7166, 6.691572, -22.733727)
+visible = false
+
+[node name="Ring5" parent="Offset/Minigames/Traversal/TraversalChallenge1/Rings" index="4" unique_id=1786700129 instance=ExtResource("3_ccab4")]
+transform = Transform3D(0, -0.9744308, 0.22468615, -1, 0, 0, 0, -0.22468615, -0.9744308, 79.65802, 4.882314, -58.98572)
+visible = false
+
+[node name="Ring6" parent="Offset/Minigames/Traversal/TraversalChallenge1/Rings" index="5" unique_id=740977663 instance=ExtResource("3_ccab4")]
+transform = Transform3D(0, -0.9744308, 0.22468622, -1, 0, 0, 0, -0.22468622, -0.9744308, 81.51364, 6.097271, -82.34824)
+visible = false
+
+[node name="Ring7" parent="Offset/Minigames/Traversal/TraversalChallenge1/Rings" index="6" unique_id=571603139 instance=ExtResource("3_ccab4")]
+transform = Transform3D(-0.18297185, -0.6422091, 0.7443704, -0.8401011, -0.29113373, -0.4576799, 0.5106381, -0.7090893, -0.48625156, 89.24858, 5.073489, -105.151405)
+visible = false
+
+[node name="Radio" type="Node3D" parent="Offset/Minigames" unique_id=1416902814]
+
+[node name="ShortWave1" parent="Offset/Minigames/Radio" unique_id=1266763303 instance=ExtResource("3_cgua1")]
 transform = Transform3D(1.0329591, 0, -0.6107338, 0, 1.2, 0, 0.6107338, 0, 1.0329591, -80.26427, 17.758564, -31.936808)
 
-[node name="ShortWave2" parent="Offset" unique_id=1071064273 instance=ExtResource("3_cgua1")]
+[node name="ShortWave2" parent="Offset/Minigames/Radio" unique_id=1071064273 instance=ExtResource("3_cgua1")]
 transform = Transform3D(0.69400877, 0, -1.2617261, 0, 1.44, 0, 1.2617261, 0, 0.69400877, 92.33679, 14.20295, 95.81699)
 
-[node name="ShortWave3" parent="Offset" unique_id=2036592131 instance=ExtResource("3_cgua1")]
+[node name="ShortWave3" parent="Offset/Minigames/Radio" unique_id=2036592131 instance=ExtResource("3_cgua1")]
 transform = Transform3D(-1.7575991, 0, -1.1003, 0, 2.0735996, 0, 1.1003, 0, -1.7575991, 111.287605, 35.53691, -98.75936)
-
-[node name="Model" parent="Offset" unique_id=1094871707 instance=ExtResource("1_map")]
 
 [node name="Spawn" type="Marker3D" parent="." unique_id=1633897169]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 
 [node name="WorldBoundary" type="Node3D" parent="." unique_id=1437284142]
 script = ExtResource("3_boundary")
+
+[editable path="Offset/Minigames/Traversal/TraversalChallenge1"]
